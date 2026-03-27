@@ -5,12 +5,14 @@ export interface GroupRequest {
   name: string
   brandHex: string
   iconSlug: string
+  coverImageUrl?: string | null
 }
 
 export interface GroupResponse extends BaseAuditableEntity {
   name: string
   brandHex: string
   iconSlug: string
+  coverImageUrl?: string | null
   productCount: number
 }
 

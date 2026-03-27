@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useSession } from "next-auth/react"
 import {
   Dialog,
   DialogContent,
@@ -12,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { GROUP_CARD_IMAGE_ASPECT, ImageUrlOrUploadField } from "@/components/admin/image-url-or-upload-field"
 
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/
 const SLUG_RE = /^[a-z0-9-]+$/
@@ -20,6 +22,7 @@ export type CreateGroupPayload = {
   name: string
   brandHex: string
   iconSlug: string
+  coverImageUrl: string | null
 }
 
 type CreateGroupDialogProps = {
@@ -39,9 +42,11 @@ export function CreateGroupDialog({
   title = "Novo grupo",
   submitLabel = "Criar grupo",
 }: CreateGroupDialogProps) {
+  const { data: session } = useSession()
   const [name, setName] = React.useState("")
   const [brandHex, setBrandHex] = React.useState("#605dff")
   const [iconSlug, setIconSlug] = React.useState("")
+  const [coverImageUrl, setCoverImageUrl] = React.useState("")
   const [error, setError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
@@ -49,6 +54,7 @@ export function CreateGroupDialog({
     setName(initialGroup?.name ?? "")
     setBrandHex(initialGroup?.brandHex ?? "#605dff")
     setIconSlug(initialGroup?.iconSlug ?? "")
+    setCoverImageUrl(initialGroup?.coverImageUrl ?? "")
     setError(null)
   }, [open, initialGroup])
 
@@ -73,7 +79,13 @@ export function CreateGroupDialog({
       return
     }
     setError(null)
-    await onCreate({ name: trimmedName, brandHex, iconSlug: trimmedSlug })
+    const trimmedCover = coverImageUrl.trim()
+    await onCreate({
+      name: trimmedName,
+      brandHex,
+      iconSlug: trimmedSlug,
+      coverImageUrl: trimmedCover ? trimmedCover : null,
+    })
     onOpenChange(false)
   }
 
@@ -145,6 +157,17 @@ export function CreateGroupDialog({
               className="font-mono text-sm"
             />
           </div>
+          <ImageUrlOrUploadField
+            id="group-cover-image"
+            label="Imagem de capa (opcional)"
+            value={coverImageUrl}
+            onChange={setCoverImageUrl}
+            token={session?.backendAccessToken}
+            cropAspect={GROUP_CARD_IMAGE_ASPECT}
+            cropTitle="Ajustar imagem de capa do grupo"
+            cropDescription="Recorte na mesma proporcao do card do grupo (5:3). A imagem e salva no mesmo armazenamento do app que a foto de perfil."
+            hint="Cole uma URL ou use Enviar para escolher arquivo, ajustar o recorte e salvar."
+          />
           {error ? (
             <p className="text-destructive text-sm" role="alert">
               {error}

@@ -6,6 +6,10 @@ export interface ProductRequest {
   name: string
   accentHex: string
   affiliateUrl: string
+  imageUrl: string
+  producerName: string
+  originalPriceCents?: number | null
+  salePriceCents: number
 }
 
 export interface ProductResponse extends BaseAuditableEntity {
@@ -13,6 +17,10 @@ export interface ProductResponse extends BaseAuditableEntity {
   name: string
   accentHex: string
   affiliateUrl: string
+  imageUrl?: string | null
+  producerName?: string | null
+  originalPriceCents?: number | null
+  salePriceCents?: number | null
 }
 
 export class ProductService extends BaseCrudService<ProductRequest, ProductResponse> {

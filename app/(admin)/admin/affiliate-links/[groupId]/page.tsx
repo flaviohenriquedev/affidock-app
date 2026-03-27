@@ -66,6 +66,10 @@ export default function GroupDetailPage() {
                 productCount: 0,
                 accentHex: product.accentHex,
                 affiliateUrl: product.affiliateUrl,
+                imageUrl: product.imageUrl ?? null,
+                producerName: product.producerName ?? null,
+                originalPriceCents: product.originalPriceCents ?? null,
+                salePriceCents: product.salePriceCents ?? null,
               }))
           )
         } catch (error) {
@@ -114,16 +118,18 @@ export default function GroupDetailPage() {
     return (
       <div
         key={`product-skeleton-${index}`}
-        className="bg-card col-span-6 overflow-hidden rounded-lg border border-border/80 shadow-sm sm:col-span-4 md:col-span-3 lg:col-span-2 xl:col-span-1"
+        className="bg-card overflow-hidden rounded-lg border border-border/80 shadow-sm"
         aria-hidden
       >
-        <div className="relative flex aspect-[4/3] items-center justify-center px-2 py-2.5 sm:px-2.5 sm:py-3">
-          <div className="shimmer size-10 rounded-lg bg-muted/60 sm:size-11" />
+        <div className="relative aspect-[4/3]">
+          <div className="shimmer h-full w-full bg-muted/60" />
           <div className="shimmer absolute left-2 top-2 size-4 rounded bg-muted/50" />
           <div className="shimmer absolute right-2 top-2 size-8 rounded-md bg-muted/50" />
         </div>
-        <div className="space-y-1 p-2 pt-1.5">
-          <div className="shimmer h-3.5 w-4/5 rounded bg-muted/60" />
+        <div className="space-y-2 p-3">
+          <div className="shimmer h-4 w-4/5 rounded bg-muted/60" />
+          <div className="shimmer h-3 w-2/4 rounded bg-muted/50" />
+          <div className="shimmer h-8 w-2/3 rounded bg-muted/60" />
         </div>
       </div>
     )
@@ -137,7 +143,7 @@ export default function GroupDetailPage() {
           <div className="shimmer h-7 w-56 rounded bg-muted/60" />
           <div className="shimmer h-4 w-72 rounded bg-muted/50" />
         </div>
-        <section className="grid grid-cols-12 gap-3 xl:grid-cols-8">
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
           {Array.from({ length: 8 }).map((_, index) => (
             <ProductCardSkeleton key={index} index={index} />
           ))}
@@ -284,18 +290,20 @@ export default function GroupDetailPage() {
 
       {groupProducts.length > 0 ? (
         <label className="text-muted-foreground inline-flex cursor-pointer items-center gap-2 text-xs sm:text-sm">
-          <input
-            type="checkbox"
-            className="size-4 cursor-pointer"
-            checked={allSelected}
-            onChange={(event) => {
-              if (event.target.checked) {
-                setSelectedProductIds(groupProducts.map((product) => product.id))
-                return
-              }
-              setSelectedProductIds([])
-            }}
-          />
+          <span className="inline-flex size-7 shrink-0 items-center justify-center">
+            <input
+              type="checkbox"
+              className="size-3.5 cursor-pointer accent-primary"
+              checked={allSelected}
+              onChange={(event) => {
+                if (event.target.checked) {
+                  setSelectedProductIds(groupProducts.map((product) => product.id))
+                  return
+                }
+                setSelectedProductIds([])
+              }}
+            />
+          </span>
           Selecionar todos
         </label>
       ) : null}
@@ -308,14 +316,14 @@ export default function GroupDetailPage() {
           </p>
         </div>
       ) : (
-        <section className="grid grid-cols-12 gap-3 xl:grid-cols-8">
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
           {groupProducts.map((product) => (
-            <div key={product.id} className="relative col-span-6 sm:col-span-4 md:col-span-3 lg:col-span-2 xl:col-span-1">
-              <div className="absolute left-2 top-2 z-30 inline-flex size-8 items-center justify-center">
+            <div key={product.id} className="relative">
+              <div className="absolute left-2 top-2 z-30 inline-flex size-7 items-center justify-center">
                 <input
                   type="checkbox"
                   aria-label={`Selecionar produto ${product.name}`}
-                  className="size-4 cursor-pointer"
+                  className="size-3.5 cursor-pointer accent-primary"
                   checked={selectedProductIds.includes(product.id)}
                   onChange={(event) => handleToggleProductSelection(product.id, event.target.checked)}
                   onClick={(event) => {
@@ -350,6 +358,10 @@ export default function GroupDetailPage() {
                 name: editingProduct.name,
                 accentHex: editingProduct.accentHex,
                 affiliateUrl: editingProduct.affiliateUrl,
+                imageUrl: editingProduct.imageUrl ?? "",
+                producerName: editingProduct.producerName ?? "",
+                originalPriceCents: editingProduct.originalPriceCents ?? null,
+                salePriceCents: editingProduct.salePriceCents ?? 0,
               }
             : null
         }
@@ -376,6 +388,10 @@ export default function GroupDetailPage() {
                         productCount: 0,
                         accentHex: updated.accentHex,
                         affiliateUrl: updated.affiliateUrl,
+                        imageUrl: updated.imageUrl ?? null,
+                        producerName: updated.producerName ?? null,
+                        originalPriceCents: updated.originalPriceCents ?? null,
+                        salePriceCents: updated.salePriceCents ?? null,
                       }
                     : product
                 )
@@ -396,6 +412,10 @@ export default function GroupDetailPage() {
                     productCount: 0,
                     accentHex: created.accentHex,
                     affiliateUrl: created.affiliateUrl,
+                    imageUrl: created.imageUrl ?? null,
+                    producerName: created.producerName ?? null,
+                    originalPriceCents: created.originalPriceCents ?? null,
+                    salePriceCents: created.salePriceCents ?? null,
                   },
                 ]
                 updateGroupProductCount(nextProducts.length)

@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useSession } from "next-auth/react"
 import { AdminAddButton } from "@/components/admin/admin-add-button"
-import { CreateGroupDialog } from "@/components/admin/create-group-dialog"
+import { CreateGroupDialog, type CreateGroupPayload } from "@/components/admin/create-group-dialog"
 import { GroupCard, type GroupCardData } from "@/components/admin/group-card"
 import { showApiToast } from "@/lib/api/toast-api-error"
 import { groupService } from "@/lib/api/services/group-service"
@@ -33,6 +33,7 @@ export default function AffiliateLinksPage() {
             productCount: group.productCount,
             brandHex: group.brandHex,
             iconSlug: group.iconSlug,
+            coverImageUrl: group.coverImageUrl ?? null,
           }))
         )
       } catch (error) {
@@ -45,7 +46,7 @@ export default function AffiliateLinksPage() {
     loadGroups()
   }, [session?.backendAccessToken, status])
 
-  async function handleSubmitGroup(payload: { name: string; brandHex: string; iconSlug: string }) {
+  async function handleSubmitGroup(payload: CreateGroupPayload) {
     if (!session?.backendAccessToken) return
 
     try {
@@ -60,6 +61,7 @@ export default function AffiliateLinksPage() {
                   productCount: updated.productCount,
                   brandHex: updated.brandHex,
                   iconSlug: updated.iconSlug,
+                  coverImageUrl: updated.coverImageUrl ?? null,
                 }
               : group
           )
@@ -74,6 +76,7 @@ export default function AffiliateLinksPage() {
             productCount: created.productCount,
             brandHex: created.brandHex,
             iconSlug: created.iconSlug,
+            coverImageUrl: created.coverImageUrl ?? null,
           },
         ])
       }
@@ -156,6 +159,7 @@ export default function AffiliateLinksPage() {
                 name: editingGroup.name,
                 brandHex: editingGroup.brandHex,
                 iconSlug: editingGroup.iconSlug,
+                coverImageUrl: editingGroup.coverImageUrl ?? null,
               }
             : null
         }
