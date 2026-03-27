@@ -2,6 +2,7 @@
 
 import { AuthHero } from "@/components/layout/auth-hero"
 import { Button } from "@/components/ui/button"
+import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
 
@@ -21,24 +22,15 @@ export default function SignUpPage() {
                     </div>
 
                     <form className="space-y-4">
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium" htmlFor="name">
-                                Nome
-                            </label>
+                        <Field label="Nome" htmlFor="name">
                             <Input id="name" type="text" placeholder="Seu nome" disabled />
-                        </div>
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium" htmlFor="email">
-                                Email
-                            </label>
+                        </Field>
+                        <Field label="Email" htmlFor="email">
                             <Input id="email" type="email" placeholder="voce@exemplo.com" disabled />
-                        </div>
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium" htmlFor="password">
-                                Senha
-                            </label>
+                        </Field>
+                        <Field label="Senha" htmlFor="password">
                             <Input id="password" type="password" placeholder="Sua senha" disabled />
-                        </div>
+                        </Field>
                         <Button size="lg" className="h-11 w-full" disabled>
                             Criar conta
                         </Button>

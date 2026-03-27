@@ -23,6 +23,63 @@ const navItems = [
   { icon: Link2, label: "Links Afiliados", href: "/admin/affiliate-links" },
 ]
 
+function renderNavButtons({
+  mode,
+  collapsed,
+  pathname,
+  onNavigate,
+}: {
+  mode: "mobile" | "desktop"
+  collapsed: boolean
+  pathname: string
+  onNavigate?: () => void
+}) {
+  return navItems.map((item) => {
+    const isDesktopCollapsed = mode === "desktop" && collapsed
+    const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`)
+
+    return (
+      <Link
+        key={item.label}
+        href={item.href}
+        onClick={onNavigate}
+        title={isDesktopCollapsed ? item.label : undefined}
+        aria-label={isDesktopCollapsed ? item.label : undefined}
+        className={cn(
+          "group cursor-pointer flex w-full min-w-0 items-center rounded-lg px-2 text-sm transition-colors",
+          mode === "mobile" && "min-h-11 gap-2 py-1",
+          mode === "desktop" && "h-10",
+          mode === "desktop" && (collapsed ? "mx-auto w-10 justify-center gap-0 px-0" : "gap-2"),
+          isActive
+            ? "bg-background text-foreground ring-1 ring-primary/25 shadow-sm"
+            : "text-muted-foreground hover:bg-background/70 hover:text-foreground hover:ring-1 hover:ring-primary/20"
+        )}
+      >
+        <span
+          className={cn(
+            "flex size-10 shrink-0 items-center justify-center transition-colors",
+            isActive ? "text-primary" : "text-muted-foreground group-hover:text-primary"
+          )}
+        >
+          <item.icon className="size-4 shrink-0" aria-hidden />
+        </span>
+        <span
+          className={cn(
+            "min-w-0 truncate text-left transition-[opacity] duration-200 ease-out",
+            mode === "mobile" && "flex-1",
+            mode === "desktop" &&
+              (collapsed
+                ? "pointer-events-none w-0 max-w-0 shrink overflow-hidden opacity-0"
+                : "flex-1 opacity-100")
+          )}
+        >
+          {item.label}
+        </span>
+      </Link>
+    )
+  })
+}
+
 export function AdminShell({ children, user }: AdminShellProps) {
   const pathname = usePathname()
   const { theme, resolvedTheme, setTheme } = useTheme()
@@ -69,54 +126,6 @@ export function AdminShell({ children, user }: AdminShellProps) {
     .slice(0, 2)
     .toUpperCase()
 
-  const NavButtons = ({ onNavigate, mode }: { onNavigate?: () => void; mode: "mobile" | "desktop" }) => (
-    <>
-      {navItems.map((item) => {
-        const isDesktopCollapsed = mode === "desktop" && collapsed
-        const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`)
-        return (
-          <Link
-            key={item.label}
-            href={item.href}
-            onClick={onNavigate}
-            title={isDesktopCollapsed ? item.label : undefined}
-            aria-label={isDesktopCollapsed ? item.label : undefined}
-            className={cn(
-              "group cursor-pointer flex w-full min-w-0 items-center rounded-lg px-2 text-sm transition-colors",
-              mode === "mobile" && "min-h-11 gap-2 py-1",
-              mode === "desktop" && "h-10",
-              mode === "desktop" && (collapsed ? "gap-0" : "gap-2"),
-              isActive
-                ? "bg-background text-foreground ring-1 ring-primary/25 shadow-sm"
-                : "text-muted-foreground hover:bg-background/70 hover:text-foreground hover:ring-1 hover:ring-primary/20"
-            )}
-          >
-            <span
-              className={cn(
-                "flex size-10 shrink-0 items-center justify-center transition-colors",
-                isActive ? "text-primary" : "text-muted-foreground group-hover:text-primary"
-              )}
-            >
-              <item.icon className="size-4 shrink-0" aria-hidden />
-            </span>
-            <span
-              className={cn(
-                "min-w-0 truncate text-left transition-[opacity] duration-200 ease-out",
-                mode === "mobile" && "flex-1",
-                mode === "desktop" &&
-                  (collapsed
-                    ? "pointer-events-none w-0 max-w-0 shrink overflow-hidden opacity-0"
-                    : "flex-1 opacity-100")
-              )}
-            >
-              {item.label}
-            </span>
-          </Link>
-        )
-      })}
-    </>
-  )
-
   return (
     <div className="bg-background flex h-[100dvh] min-h-0 flex-col md:flex-row">
       <div className="border-border/70 bg-card flex min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] shrink-0 items-center gap-3 border-b px-3 pt-[env(safe-area-inset-top,0px)] md:hidden">
@@ -127,7 +136,7 @@ export function AdminShell({ children, user }: AdminShellProps) {
       </div>
 
       <aside className={cn("border-border/70 bg-card hidden h-full shrink-0 flex-col border-r transition-[width] duration-300 ease-out md:flex", collapsed ? "w-[76px]" : "w-[268px]")}>
-        <div className="flex h-16 min-h-16 items-center justify-between gap-2 px-3">
+        <div className={cn("flex h-16 min-h-16 items-center gap-2 px-3", collapsed ? "justify-center" : "justify-between")}>
           <div className={cn("min-w-0 overflow-hidden transition-[opacity] duration-200 ease-out", collapsed ? "w-0 opacity-0" : "flex-1 opacity-100")}>
             <p className="text-lg tracking-tight whitespace-nowrap"><span className="font-normal">affi</span><span className="font-semibold">dock</span></p>
           </div>
@@ -135,7 +144,9 @@ export function AdminShell({ children, user }: AdminShellProps) {
             {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
           </Button>
         </div>
-        <nav className="mt-4 flex flex-col gap-1 px-3"><NavButtons mode="desktop" /></nav>
+        <nav className={cn("mt-4 flex flex-col gap-1", collapsed ? "px-2" : "px-3")}>
+          {renderNavButtons({ mode: "desktop", collapsed, pathname })}
+        </nav>
       </aside>
 
       {mobileNavOpen ? (
@@ -146,7 +157,14 @@ export function AdminShell({ children, user }: AdminShellProps) {
               <p className="text-lg tracking-tight"><span className="font-normal">affi</span><span className="font-semibold">dock</span></p>
               <Button variant="ghost" size="icon" className="size-10 cursor-pointer" type="button" aria-label="Fechar menu" onClick={() => setMobileNavOpen(false)}><X className="size-5" /></Button>
             </div>
-            <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]"><NavButtons mode="mobile" onNavigate={() => setMobileNavOpen(false)} /></nav>
+            <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]">
+              {renderNavButtons({
+                mode: "mobile",
+                collapsed,
+                pathname,
+                onNavigate: () => setMobileNavOpen(false),
+              })}
+            </nav>
           </aside>
         </>
       ) : null}

@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { signIn } from "next-auth/react"
 import { Button } from "@/components/ui/button"
+import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { AuthHero } from "@/components/layout/auth-hero"
 
@@ -29,36 +30,33 @@ export default function SignInPage() {
                     </div>
 
                     <form className="space-y-4">
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium" htmlFor="email">
-                                Email
-                            </label>
+                        <Field label="Email" htmlFor="email">
                             <Input
                                 id="email"
                                 type="email"
                                 placeholder="voce@exemplo.com"
                                 required
                             />
-                        </div>
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                                <label className="text-sm font-medium" htmlFor="password">
-                                    Senha
-                                </label>
+                        </Field>
+                        <Field
+                            label="Senha"
+                            htmlFor="password"
+                            labelTrailing={
                                 <Link
                                     href="/forgot-password"
                                     className="text-xs text-muted-foreground transition hover:text-foreground"
                                 >
                                     Esqueci minha senha
                                 </Link>
-                            </div>
+                            }
+                        >
                             <Input
                                 id="password"
                                 type="password"
                                 placeholder="Sua senha"
                                 required
                             />
-                        </div>
+                        </Field>
                         <Button
                             size="lg"
                             type="button"

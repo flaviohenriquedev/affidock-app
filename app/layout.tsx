@@ -5,6 +5,7 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 import { AppSessionProvider } from "@/components/providers/session-provider"
+import { Toaster } from "@/components/ui/toaster"
 
 const inter = Inter({subsets:['latin'],variable:'--font-sans'})
 
@@ -31,7 +32,10 @@ export default function RootLayout({
     >
       <body>
         <AppSessionProvider>
-          <ThemeProvider>{children}</ThemeProvider>
+          <ThemeProvider>
+            {children}
+            <Toaster />
+          </ThemeProvider>
         </AppSessionProvider>
       </body>
     </html>

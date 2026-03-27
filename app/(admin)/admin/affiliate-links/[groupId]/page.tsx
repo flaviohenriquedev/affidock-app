@@ -7,10 +7,26 @@ import { ArrowLeft, FolderX, Trash2 } from "lucide-react"
 import { AdminAddButton } from "@/components/admin/admin-add-button"
 import { CreateProductDialog } from "@/components/admin/create-product-dialog"
 import { ProductCard } from "@/components/admin/product-card"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { toast } from "@/hooks/use-toast"
 import { initialGroups, initialProducts, nextEntityId, type ProductCardData } from "@/lib/admin/mock-data"
 
 const DELETED_GROUPS_STORAGE_KEY = "affidock.deletedGroupIds"
+
+type PendingAction =
+  | { type: "deleteSelected"; ids: number[] }
+  | { type: "deleteOne"; id: number; name: string }
+  | { type: "deleteGroup"; id: number; name: string }
 
 export default function GroupDetailPage() {
   const router = useRouter()
@@ -22,6 +38,28 @@ export default function GroupDetailPage() {
   const [createOpen, setCreateOpen] = React.useState(false)
   const [editingProductId, setEditingProductId] = React.useState<number | null>(null)
   const [selectedProductIds, setSelectedProductIds] = React.useState<number[]>([])
+  const [pendingAction, setPendingAction] = React.useState<PendingAction | null>(null)
+  const [confirmCountdown, setConfirmCountdown] = React.useState(0)
+
+  React.useEffect(() => {
+    if (!pendingAction) {
+      setConfirmCountdown(0)
+      return
+    }
+
+    setConfirmCountdown(2)
+    const intervalId = window.setInterval(() => {
+      setConfirmCountdown((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(intervalId)
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+
+    return () => window.clearInterval(intervalId)
+  }, [pendingAction])
 
   if (!group) {
     return (
@@ -52,24 +90,44 @@ export default function GroupDetailPage() {
 
   function handleDeleteSelectedProducts() {
     if (selectedProductIds.length === 0) return
-    if (!window.confirm(`Excluir ${selectedProductIds.length} produto(s) selecionado(s)?`)) return
-    setAllProducts((prev) => prev.filter((product) => !selectedProductIds.includes(product.id)))
-    setSelectedProductIds([])
+    setPendingAction({ type: "deleteSelected", ids: [...selectedProductIds] })
   }
 
   function handleDeleteSingleProduct(productId: number, productName: string) {
-    if (!window.confirm(`Excluir o produto "${productName}"?`)) return
-    setAllProducts((prev) => prev.filter((product) => product.id !== productId))
-    setSelectedProductIds((prev) => prev.filter((idItem) => idItem !== productId))
-    if (editingProductId === productId) setEditingProductId(null)
+    setPendingAction({ type: "deleteOne", id: productId, name: productName })
   }
 
   function handleDeleteGroup() {
-    if (!window.confirm(`Excluir o grupo "${currentGroup.name}"? Essa acao nao pode ser desfeita.`)) return
+    setPendingAction({ type: "deleteGroup", id: currentGroup.id, name: currentGroup.name })
+  }
+
+  function runConfirmedAction() {
+    if (!pendingAction) return
+
+    if (pendingAction.type === "deleteSelected") {
+      setAllProducts((prev) => prev.filter((product) => !pendingAction.ids.includes(product.id)))
+      setSelectedProductIds([])
+      setEditingProductId((prev) => (prev !== null && pendingAction.ids.includes(prev) ? null : prev))
+      toast.success(`${pendingAction.ids.length} produto(s) excluido(s).`)
+      setPendingAction(null)
+      return
+    }
+
+    if (pendingAction.type === "deleteOne") {
+      setAllProducts((prev) => prev.filter((product) => product.id !== pendingAction.id))
+      setSelectedProductIds((prev) => prev.filter((idItem) => idItem !== pendingAction.id))
+      if (editingProductId === pendingAction.id) setEditingProductId(null)
+      toast.success(`Produto "${pendingAction.name}" excluido.`)
+      setPendingAction(null)
+      return
+    }
+
     const storedRaw = window.localStorage.getItem(DELETED_GROUPS_STORAGE_KEY)
     const storedIds = storedRaw ? (JSON.parse(storedRaw) as number[]) : []
-    const nextIds = storedIds.includes(currentGroup.id) ? storedIds : [...storedIds, currentGroup.id]
+    const nextIds = storedIds.includes(pendingAction.id) ? storedIds : [...storedIds, pendingAction.id]
     window.localStorage.setItem(DELETED_GROUPS_STORAGE_KEY, JSON.stringify(nextIds))
+    toast.success(`Grupo "${pendingAction.name}" excluido.`)
+    setPendingAction(null)
     router.push("/admin/affiliate-links")
   }
 
@@ -211,6 +269,33 @@ export default function GroupDetailPage() {
           setEditingProductId(null)
         }}
       />
+
+      <AlertDialog open={pendingAction !== null} onOpenChange={(open) => !open && setPendingAction(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusao</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingAction?.type === "deleteSelected"
+                ? `Deseja excluir ${pendingAction.ids.length} produto(s) selecionado(s)?`
+                : pendingAction?.type === "deleteOne"
+                  ? `Deseja excluir o produto "${pendingAction.name}"?`
+                  : pendingAction?.type === "deleteGroup"
+                    ? `Deseja excluir o grupo "${pendingAction.name}"? Essa acao nao pode ser desfeita.`
+                    : "Confirme a acao para continuar."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="cursor-pointer">Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="cursor-pointer"
+              onClick={runConfirmedAction}
+              disabled={confirmCountdown > 0}
+            >
+              {confirmCountdown > 0 ? `Confirmar (${confirmCountdown})` : "Confirmar"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
