@@ -1,28 +1,107 @@
 "use client"
 
 import * as React from "react"
+import { useSession } from "next-auth/react"
 import { AdminAddButton } from "@/components/admin/admin-add-button"
 import { CreateGroupDialog } from "@/components/admin/create-group-dialog"
-import { GroupCard } from "@/components/admin/group-card"
-import { initialGroups, initialProducts, nextEntityId, type GroupCardData } from "@/lib/admin/mock-data"
-
-const DELETED_GROUPS_STORAGE_KEY = "affidock.deletedGroupIds"
+import { GroupCard, type GroupCardData } from "@/components/admin/group-card"
+import { showApiToast } from "@/lib/api/toast-api-error"
+import { groupService } from "@/lib/api/services/group-service"
 
 export default function AffiliateLinksPage() {
-  const [groups, setGroups] = React.useState<GroupCardData[]>(initialGroups)
+  const { data: session, status } = useSession()
+  const [groups, setGroups] = React.useState<GroupCardData[]>([])
+  const [loading, setLoading] = React.useState(true)
   const [createOpen, setCreateOpen] = React.useState(false)
-  const [editingGroupId, setEditingGroupId] = React.useState<number | null>(null)
+  const [editingGroupId, setEditingGroupId] = React.useState<string | null>(null)
 
   const editingGroup = groups.find((group) => group.id === editingGroupId) ?? null
   const isEditing = editingGroup !== null
 
   React.useEffect(() => {
-    const storedRaw = window.localStorage.getItem(DELETED_GROUPS_STORAGE_KEY)
-    if (!storedRaw) return
-    const deletedIds = JSON.parse(storedRaw) as number[]
-    if (!Array.isArray(deletedIds) || deletedIds.length === 0) return
-    setGroups((prev) => prev.filter((group) => !deletedIds.includes(group.id)))
-  }, [])
+    async function loadGroups() {
+      if (status !== "authenticated" || !session?.backendAccessToken) {
+        if (status !== "loading") setLoading(false)
+        return
+      }
+      try {
+        const response = await groupService.findAll(session.backendAccessToken)
+        setGroups(
+          response.map((group) => ({
+            id: group.id,
+            name: group.name,
+            productCount: group.productCount,
+            brandHex: group.brandHex,
+            iconSlug: group.iconSlug,
+          }))
+        )
+      } catch (error) {
+        showApiToast(error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadGroups()
+  }, [session?.backendAccessToken, status])
+
+  async function handleSubmitGroup(payload: { name: string; brandHex: string; iconSlug: string }) {
+    if (!session?.backendAccessToken) return
+
+    try {
+      if (isEditing && editingGroupId) {
+        const updated = await groupService.update(editingGroupId, payload, session.backendAccessToken)
+        setGroups((prev) =>
+          prev.map((group) =>
+            group.id === editingGroupId
+              ? {
+                  id: updated.id,
+                  name: updated.name,
+                  productCount: updated.productCount,
+                  brandHex: updated.brandHex,
+                  iconSlug: updated.iconSlug,
+                }
+              : group
+          )
+        )
+      } else {
+        const created = await groupService.create(payload, session.backendAccessToken)
+        setGroups((prev) => [
+          ...prev,
+          {
+            id: created.id,
+            name: created.name,
+            productCount: created.productCount,
+            brandHex: created.brandHex,
+            iconSlug: created.iconSlug,
+          },
+        ])
+      }
+      setEditingGroupId(null)
+    } catch (error) {
+      showApiToast(error)
+      throw error
+    }
+  }
+
+  function GroupCardSkeleton({ index }: { index: number }) {
+    return (
+      <div
+        key={`group-skeleton-${index}`}
+        className="bg-card overflow-hidden rounded-lg border border-border/80 shadow-sm"
+        aria-hidden
+      >
+        <div className="relative flex aspect-[5/3] items-center justify-center bg-muted/30 px-4 py-5 sm:px-5 sm:py-6">
+          <div className="shimmer size-11 rounded-xl bg-muted/60 sm:size-12" />
+          <div className="shimmer absolute right-2 top-2 size-8 rounded-md bg-muted/50" />
+        </div>
+        <div className="space-y-1.5 p-3 pt-2">
+          <div className="shimmer h-4 w-3/4 rounded bg-muted/60" />
+          <div className="shimmer h-3.5 w-1/2 rounded bg-muted/50" />
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -36,19 +115,34 @@ export default function AffiliateLinksPage() {
         <AdminAddButton label="Novo grupo" onClick={() => setCreateOpen(true)} />
       </header>
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-        {groups.map((group) => (
-          <GroupCard
-            key={group.id}
-            group={group}
-            href={`/admin/affiliate-links/${group.id}`}
-            onEdit={(selectedGroup) => {
-              setEditingGroupId(selectedGroup.id)
-              setCreateOpen(true)
-            }}
-          />
-        ))}
-      </section>
+      {loading ? (
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <GroupCardSkeleton key={index} index={index} />
+          ))}
+        </section>
+      ) : groups.length === 0 ? (
+        <div className="rounded-lg border border-dashed p-8 text-center">
+          <p className="text-sm font-medium">Nenhum grupo cadastrado ainda.</p>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Clique em <span className="font-medium">Novo grupo</span> para criar o primeiro.
+          </p>
+        </div>
+      ) : (
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          {groups.map((group) => (
+            <GroupCard
+              key={group.id}
+              group={group}
+              href={`/admin/affiliate-links/${group.id}`}
+              onEdit={(selectedGroup) => {
+                setEditingGroupId(selectedGroup.id)
+                setCreateOpen(true)
+              }}
+            />
+          ))}
+        </section>
+      )}
 
       <CreateGroupDialog
         open={createOpen}
@@ -67,29 +161,7 @@ export default function AffiliateLinksPage() {
         }
         title={isEditing ? "Editar grupo" : "Novo grupo"}
         submitLabel={isEditing ? "Salvar alteracoes" : "Criar grupo"}
-        onCreate={(payload) => {
-          setGroups((prev) => {
-            if (isEditing && editingGroupId !== null) {
-              return prev.map((group) =>
-                group.id === editingGroupId
-                  ? { ...group, name: payload.name, brandHex: payload.brandHex, iconSlug: payload.iconSlug }
-                  : group
-              )
-            }
-
-            return [
-              ...prev,
-              {
-                id: nextEntityId(prev, initialProducts),
-                name: payload.name,
-                brandHex: payload.brandHex,
-                iconSlug: payload.iconSlug,
-                productCount: 0,
-              },
-            ]
-          })
-          setEditingGroupId(null)
-        }}
+        onCreate={handleSubmitGroup}
       />
     </div>
   )

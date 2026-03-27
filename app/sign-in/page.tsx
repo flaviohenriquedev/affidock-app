@@ -5,13 +5,154 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { signIn } from "next-auth/react"
 import { Button } from "@/components/ui/button"
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/ui/password-input"
 import { AuthHero } from "@/components/layout/auth-hero"
+import { resolveApiUrl } from "@/lib/api/resolve-api-url"
 
 export default function SignInPage() {
     const router = useRouter()
     const [loading, setLoading] = React.useState(false)
+    const [email, setEmail] = React.useState("")
+    const [password, setPassword] = React.useState("")
+    const [formError, setFormError] = React.useState<string | null>(null)
+    const [formSuccess, setFormSuccess] = React.useState<string | null>(null)
+    const [setupModalOpen, setSetupModalOpen] = React.useState(false)
+    const [setupEmail, setSetupEmail] = React.useState("")
+    const [setupPassword, setSetupPassword] = React.useState("")
+    const [setupConfirmPassword, setSetupConfirmPassword] = React.useState("")
+    const [setupError, setSetupError] = React.useState<string | null>(null)
+    const [setupLoading, setSetupLoading] = React.useState(false)
+
+    async function handleLocalLogin(event: React.FormEvent<HTMLFormElement>) {
+        event.preventDefault()
+        setFormError(null)
+        setFormSuccess(null)
+        setLoading(true)
+        try {
+            const loginResponse = await fetch(`${process.env.NEXT_PUBLIC_AFFIDOCK_API_BASE_URL ?? process.env.AFFIDOCK_API_BASE_URL ?? "http://localhost:8081"}/api/v1/auth/login`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password }),
+            })
+
+            if (!loginResponse.ok) {
+                const errorPayload = (await loginResponse.json().catch(() => null)) as { code?: string; message?: string } | null
+                if (errorPayload?.code === "auth.user.not.registered") {
+                    setFormError("Usuario nao cadastrado.")
+                } else if (errorPayload?.code === "auth.account.google.only") {
+                    setSetupEmail(email.trim())
+                    setSetupPassword("")
+                    setSetupConfirmPassword("")
+                    setSetupError(null)
+                    setSetupModalOpen(true)
+                } else if (errorPayload?.code === "auth.credentials.invalid") {
+                    setFormError("Credenciais invalidas.")
+                } else {
+                    setFormError(errorPayload?.message || "Nao foi possivel autenticar.")
+                }
+                return
+            }
+
+            const tokenPayload = (await loginResponse.json()) as {
+                accessToken: string
+                refreshToken: string
+                expiresIn: number
+            }
+
+            const profileResponse = await fetch(
+                `${process.env.NEXT_PUBLIC_AFFIDOCK_API_BASE_URL ?? process.env.AFFIDOCK_API_BASE_URL ?? "http://localhost:8081"}/api/v1/users/me`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${tokenPayload.accessToken}`,
+                    },
+                }
+            ).catch(() => null)
+
+            const profilePayload = profileResponse?.ok
+                ? ((await profileResponse.json()) as { name?: string; avatarUrl?: string })
+                : null
+
+            const authResult = await signIn("credentials", {
+                redirect: false,
+                email,
+                name: profilePayload?.name || email,
+                image: resolveApiUrl(profilePayload?.avatarUrl),
+                backendAccessToken: tokenPayload.accessToken,
+                backendRefreshToken: tokenPayload.refreshToken,
+                backendAccessTokenExpiresAt: Date.now() + tokenPayload.expiresIn * 1000,
+            })
+
+            if (authResult?.error) {
+                setFormError("Credenciais invalidas.")
+                return
+            }
+
+            await router.push("/admin/dashboard")
+        } catch {
+            setFormError("Nao foi possivel autenticar no momento.")
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    async function handleSetupPassword(event: React.FormEvent<HTMLFormElement>) {
+        event.preventDefault()
+        setSetupError(null)
+
+        const trimmedEmail = setupEmail.trim()
+        const trimmedPassword = setupPassword.trim()
+        const trimmedConfirm = setupConfirmPassword.trim()
+
+        if (!trimmedPassword || !trimmedConfirm) {
+            setSetupError("Informe e confirme a senha.")
+            return
+        }
+        if (trimmedPassword.length < 8) {
+            setSetupError("A senha deve ter no minimo 8 caracteres.")
+            return
+        }
+        if (trimmedPassword !== trimmedConfirm) {
+            setSetupError("As senhas nao conferem.")
+            return
+        }
+
+        setSetupLoading(true)
+        try {
+            const response = await fetch(
+                `${process.env.NEXT_PUBLIC_AFFIDOCK_API_BASE_URL ?? process.env.AFFIDOCK_API_BASE_URL ?? "http://localhost:8081"}/api/v1/auth/password/setup`,
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: trimmedEmail, password: trimmedPassword }),
+                }
+            )
+
+            if (!response.ok) {
+                const errorPayload = (await response.json().catch(() => null)) as { message?: string } | null
+                setSetupError(errorPayload?.message || "Nao foi possivel definir a senha.")
+                return
+            }
+
+            setSetupModalOpen(false)
+            setPassword(trimmedPassword)
+            setFormError(null)
+            setFormSuccess("Senha definida com sucesso. Agora faca login com email e senha.")
+        } catch {
+            setSetupError("Nao foi possivel definir a senha no momento.")
+        } finally {
+            setSetupLoading(false)
+        }
+    }
 
     return (
         <main className="min-h-screen md:grid md:grid-cols-2">
@@ -29,12 +170,19 @@ export default function SignInPage() {
                         </p>
                     </div>
 
-                    <form className="space-y-4">
+                    <form className="space-y-4" onSubmit={handleLocalLogin}>
                         <Field label="Email" htmlFor="email">
                             <Input
                                 id="email"
                                 type="email"
                                 placeholder="voce@exemplo.com"
+                                value={email}
+                                onChange={(event) => {
+                                    if (formError) setFormError(null)
+                                    if (formSuccess) setFormSuccess(null)
+                                    setEmail(event.target.value)
+                                }}
+                                aria-invalid={formError ? "true" : "false"}
                                 required
                             />
                         </Field>
@@ -50,20 +198,36 @@ export default function SignInPage() {
                                 </Link>
                             }
                         >
-                            <Input
+                            <PasswordInput
                                 id="password"
-                                type="password"
                                 placeholder="Sua senha"
+                                value={password}
+                                onChange={(event) => {
+                                    if (formError) setFormError(null)
+                                    if (formSuccess) setFormSuccess(null)
+                                    setPassword(event.target.value)
+                                }}
+                                aria-invalid={formError ? "true" : "false"}
                                 required
                             />
                         </Field>
+                        {formError ? (
+                            <p className="text-sm text-destructive" role="alert">
+                                {formError}
+                            </p>
+                        ) : null}
+                        {formSuccess ? (
+                            <p className="text-sm text-green-600" role="status">
+                                {formSuccess}
+                            </p>
+                        ) : null}
                         <Button
                             size="lg"
-                            type="button"
+                            type="submit"
                             className="h-11 w-full bg-secondary text-secondary-foreground hover:bg-secondary/90"
-                            onClick={() => router.push("/admin/dashboard")}
+                            disabled={loading}
                         >
-                            Logar
+                            {loading ? "Autenticando..." : "Logar"}
                         </Button>
                         <Button
                             asChild
@@ -107,6 +271,70 @@ export default function SignInPage() {
                     </p>
                 </div>
             </section>
+
+            <Dialog open={setupModalOpen} onOpenChange={setSetupModalOpen}>
+                <DialogContent className="sm:max-w-md" aria-describedby="setup-password-desc">
+                    <DialogHeader>
+                        <DialogTitle>Conta criada com Google</DialogTitle>
+                        <DialogDescription id="setup-password-desc">
+                            Defina uma senha para entrar com email/senha ou continue com Google.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <form className="space-y-4" onSubmit={handleSetupPassword}>
+                        <Field label="Email" htmlFor="setup-email">
+                            <Input id="setup-email" value={setupEmail} disabled />
+                        </Field>
+                        <Field label="Senha" htmlFor="setup-password">
+                            <PasswordInput
+                                id="setup-password"
+                                placeholder="Digite sua senha"
+                                value={setupPassword}
+                                onChange={(event) => {
+                                    if (setupError) setSetupError(null)
+                                    setSetupPassword(event.target.value)
+                                }}
+                                required
+                            />
+                        </Field>
+                        <Field label="Confirmar senha" htmlFor="setup-confirm-password">
+                            <PasswordInput
+                                id="setup-confirm-password"
+                                placeholder="Confirme sua senha"
+                                value={setupConfirmPassword}
+                                onChange={(event) => {
+                                    if (setupError) setSetupError(null)
+                                    setSetupConfirmPassword(event.target.value)
+                                }}
+                                required
+                            />
+                        </Field>
+                        {setupError ? (
+                            <p className="text-sm text-destructive" role="alert">
+                                {setupError}
+                            </p>
+                        ) : null}
+                        <DialogFooter className="gap-2 sm:gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="gap-2"
+                                disabled={setupLoading || loading}
+                                onClick={() => {
+                                    setLoading(true)
+                                    signIn("google", { callbackUrl: "/admin/dashboard" }).finally(() => setLoading(false))
+                                }}
+                            >
+                                <GoogleIcon />
+                                Continuar com Google
+                            </Button>
+                            <Button type="submit" disabled={setupLoading}>
+                                {setupLoading ? "Salvando..." : "Definir senha"}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </main>
     )
 }

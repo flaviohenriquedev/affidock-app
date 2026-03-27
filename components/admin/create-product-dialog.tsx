@@ -12,16 +12,19 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import type { ProductCardData } from "@/lib/admin/mock-data"
 
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/
 
-export type CreateProductPayload = Pick<ProductCardData, "name" | "accentHex" | "affiliateUrl">
+export type CreateProductPayload = {
+  name: string
+  accentHex: string
+  affiliateUrl: string
+}
 
 type CreateProductDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onCreate: (product: CreateProductPayload) => void
+  onCreate: (product: CreateProductPayload) => Promise<void> | void
   initialProduct?: CreateProductPayload | null
   title?: string
   submitLabel?: string
@@ -50,7 +53,7 @@ export function CreateProductDialog({
     setError(null)
   }, [open, initialProduct])
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const trimmedName = name.trim()
     if (!trimmedName) {
@@ -73,7 +76,7 @@ export function CreateProductDialog({
       return
     }
     setError(null)
-    onCreate({
+    await onCreate({
       name: trimmedName,
       accentHex,
       affiliateUrl: trimmedUrl,

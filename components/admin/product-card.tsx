@@ -2,7 +2,15 @@
 
 import { Package, Pencil, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { ProductCardData } from "@/lib/admin/mock-data"
+
+export type ProductCardData = {
+  id: string
+  groupId: string
+  name: string
+  productCount: number
+  accentHex: string
+  affiliateUrl: string
+}
 
 type ProductCardProps = {
   product: ProductCardData

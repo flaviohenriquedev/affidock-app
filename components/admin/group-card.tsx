@@ -5,7 +5,14 @@ import Link from "next/link"
 import Image from "next/image"
 import { Pencil } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { GroupCardData } from "@/lib/admin/mock-data"
+
+export type GroupCardData = {
+  id: string
+  name: string
+  productCount: number
+  brandHex: string
+  iconSlug: string
+}
 
 type GroupCardProps = {
   group: GroupCardData

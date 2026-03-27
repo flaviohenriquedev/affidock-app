@@ -1,12 +1,13 @@
- "use client"
+"use client"
 
 import * as React from "react"
 import Link from "next/link"
+import { useSession } from "next-auth/react"
 import { useParams, useRouter } from "next/navigation"
 import { ArrowLeft, FolderX, Trash2 } from "lucide-react"
 import { AdminAddButton } from "@/components/admin/admin-add-button"
 import { CreateProductDialog } from "@/components/admin/create-product-dialog"
-import { ProductCard } from "@/components/admin/product-card"
+import { ProductCard, type ProductCardData } from "@/components/admin/product-card"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,27 +20,67 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/hooks/use-toast"
-import { initialGroups, initialProducts, nextEntityId, type ProductCardData } from "@/lib/admin/mock-data"
-
-const DELETED_GROUPS_STORAGE_KEY = "affidock.deletedGroupIds"
+import { showApiToast } from "@/lib/api/toast-api-error"
+import { groupService } from "@/lib/api/services/group-service"
+import { productService } from "@/lib/api/services/product-service"
+import type { GroupResponse } from "@/lib/api/services/group-service"
 
 type PendingAction =
-  | { type: "deleteSelected"; ids: number[] }
-  | { type: "deleteOne"; id: number; name: string }
-  | { type: "deleteGroup"; id: number; name: string }
+  | { type: "deleteSelected"; ids: string[] }
+  | { type: "deleteOne"; id: string; name: string }
+  | { type: "deleteGroup"; id: string; name: string }
 
 export default function GroupDetailPage() {
+  const { data: session, status } = useSession()
   const router = useRouter()
   const params = useParams<{ groupId: string }>()
   const groupId = params?.groupId
-  const id = Number.parseInt(groupId, 10)
-  const group = initialGroups.find((item) => item.id === id)
-  const [allProducts, setAllProducts] = React.useState<ProductCardData[]>(initialProducts)
+  const [group, setGroup] = React.useState<GroupResponse | null>(null)
+  const [allProducts, setAllProducts] = React.useState<ProductCardData[]>([])
+  const [loading, setLoading] = React.useState(true)
   const [createOpen, setCreateOpen] = React.useState(false)
-  const [editingProductId, setEditingProductId] = React.useState<number | null>(null)
-  const [selectedProductIds, setSelectedProductIds] = React.useState<number[]>([])
+  const [editingProductId, setEditingProductId] = React.useState<string | null>(null)
+  const [selectedProductIds, setSelectedProductIds] = React.useState<string[]>([])
   const [pendingAction, setPendingAction] = React.useState<PendingAction | null>(null)
   const [confirmCountdown, setConfirmCountdown] = React.useState(0)
+
+  React.useEffect(() => {
+    async function loadData() {
+      if (!groupId || status !== "authenticated" || !session?.backendAccessToken) {
+        if (status !== "loading") setLoading(false)
+        return
+      }
+      try {
+        const groupResponse = await groupService.findById(groupId, session.backendAccessToken)
+        setGroup(groupResponse)
+
+        try {
+          const productsResponse = await productService.findAll(session.backendAccessToken)
+          setAllProducts(
+            productsResponse
+              .filter((product) => product.groupId === groupId)
+              .map((product) => ({
+                id: product.id,
+                groupId: product.groupId,
+                name: product.name,
+                productCount: 0,
+                accentHex: product.accentHex,
+                affiliateUrl: product.affiliateUrl,
+              }))
+          )
+        } catch (error) {
+          setAllProducts([])
+          showApiToast(error)
+        }
+      } catch (error) {
+        showApiToast(error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadData()
+  }, [groupId, session?.backendAccessToken, status])
 
   React.useEffect(() => {
     if (!pendingAction) {
@@ -61,6 +102,50 @@ export default function GroupDetailPage() {
     return () => window.clearInterval(intervalId)
   }, [pendingAction])
 
+  React.useEffect(() => {
+    setSelectedProductIds((prev) => prev.filter((id) => allProducts.some((product) => product.id === id)))
+  }, [allProducts])
+
+  function updateGroupProductCount(totalProducts: number) {
+    setGroup((prev) => (prev ? { ...prev, productCount: totalProducts } : prev))
+  }
+
+  function ProductCardSkeleton({ index }: { index: number }) {
+    return (
+      <div
+        key={`product-skeleton-${index}`}
+        className="bg-card col-span-6 overflow-hidden rounded-lg border border-border/80 shadow-sm sm:col-span-4 md:col-span-3 lg:col-span-2 xl:col-span-1"
+        aria-hidden
+      >
+        <div className="relative flex aspect-[4/3] items-center justify-center px-2 py-2.5 sm:px-2.5 sm:py-3">
+          <div className="shimmer size-10 rounded-lg bg-muted/60 sm:size-11" />
+          <div className="shimmer absolute left-2 top-2 size-4 rounded bg-muted/50" />
+          <div className="shimmer absolute right-2 top-2 size-8 rounded-md bg-muted/50" />
+        </div>
+        <div className="space-y-1 p-2 pt-1.5">
+          <div className="shimmer h-3.5 w-4/5 rounded bg-muted/60" />
+        </div>
+      </div>
+    )
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="space-y-2">
+          <div className="shimmer h-9 w-24 rounded bg-muted/50" />
+          <div className="shimmer h-7 w-56 rounded bg-muted/60" />
+          <div className="shimmer h-4 w-72 rounded bg-muted/50" />
+        </div>
+        <section className="grid grid-cols-12 gap-3 xl:grid-cols-8">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <ProductCardSkeleton key={index} index={index} />
+          ))}
+        </section>
+      </div>
+    )
+  }
+
   if (!group) {
     return (
       <div className="space-y-3">
@@ -81,7 +166,7 @@ export default function GroupDetailPage() {
   const isEditing = editingProduct !== null
   const allSelected = groupProducts.length > 0 && selectedProductIds.length === groupProducts.length
 
-  function handleToggleProductSelection(productId: number, checked: boolean) {
+  function handleToggleProductSelection(productId: string, checked: boolean) {
     setSelectedProductIds((prev) => {
       if (checked) return prev.includes(productId) ? prev : [...prev, productId]
       return prev.filter((idItem) => idItem !== productId)
@@ -93,7 +178,7 @@ export default function GroupDetailPage() {
     setPendingAction({ type: "deleteSelected", ids: [...selectedProductIds] })
   }
 
-  function handleDeleteSingleProduct(productId: number, productName: string) {
+  function handleDeleteSingleProduct(productId: string, productName: string) {
     setPendingAction({ type: "deleteOne", id: productId, name: productName })
   }
 
@@ -101,34 +186,56 @@ export default function GroupDetailPage() {
     setPendingAction({ type: "deleteGroup", id: currentGroup.id, name: currentGroup.name })
   }
 
-  function runConfirmedAction() {
+  async function runConfirmedAction() {
     if (!pendingAction) return
 
     if (pendingAction.type === "deleteSelected") {
-      setAllProducts((prev) => prev.filter((product) => !pendingAction.ids.includes(product.id)))
-      setSelectedProductIds([])
-      setEditingProductId((prev) => (prev !== null && pendingAction.ids.includes(prev) ? null : prev))
-      toast.success(`${pendingAction.ids.length} produto(s) excluido(s).`)
-      setPendingAction(null)
+      if (!session?.backendAccessToken) return
+      try {
+        await Promise.all(pendingAction.ids.map((idItem) => productService.delete(idItem, session.backendAccessToken)))
+        setAllProducts((prev) => {
+          const nextProducts = prev.filter((product) => !pendingAction.ids.includes(product.id))
+          updateGroupProductCount(nextProducts.length)
+          return nextProducts
+        })
+        setSelectedProductIds([])
+        setEditingProductId((prev) => (prev !== null && pendingAction.ids.includes(prev) ? null : prev))
+        toast.success(`${pendingAction.ids.length} produto(s) excluido(s).`)
+        setPendingAction(null)
+      } catch (error) {
+        showApiToast(error)
+      }
       return
     }
 
     if (pendingAction.type === "deleteOne") {
-      setAllProducts((prev) => prev.filter((product) => product.id !== pendingAction.id))
-      setSelectedProductIds((prev) => prev.filter((idItem) => idItem !== pendingAction.id))
-      if (editingProductId === pendingAction.id) setEditingProductId(null)
-      toast.success(`Produto "${pendingAction.name}" excluido.`)
-      setPendingAction(null)
+      if (!session?.backendAccessToken) return
+      try {
+        await productService.delete(pendingAction.id, session.backendAccessToken)
+        setAllProducts((prev) => {
+          const nextProducts = prev.filter((product) => product.id !== pendingAction.id)
+          updateGroupProductCount(nextProducts.length)
+          return nextProducts
+        })
+        setSelectedProductIds((prev) => prev.filter((idItem) => idItem !== pendingAction.id))
+        if (editingProductId === pendingAction.id) setEditingProductId(null)
+        toast.success(`Produto "${pendingAction.name}" excluido.`)
+        setPendingAction(null)
+      } catch (error) {
+        showApiToast(error)
+      }
       return
     }
 
-    const storedRaw = window.localStorage.getItem(DELETED_GROUPS_STORAGE_KEY)
-    const storedIds = storedRaw ? (JSON.parse(storedRaw) as number[]) : []
-    const nextIds = storedIds.includes(pendingAction.id) ? storedIds : [...storedIds, pendingAction.id]
-    window.localStorage.setItem(DELETED_GROUPS_STORAGE_KEY, JSON.stringify(nextIds))
-    toast.success(`Grupo "${pendingAction.name}" excluido.`)
-    setPendingAction(null)
-    router.push("/admin/affiliate-links")
+    if (!session?.backendAccessToken) return
+    try {
+      await groupService.delete(pendingAction.id, session.backendAccessToken)
+      toast.success(`Grupo "${pendingAction.name}" excluido.`)
+      setPendingAction(null)
+      router.push("/admin/affiliate-links")
+    } catch (error) {
+      showApiToast(error)
+    }
   }
 
   return (
@@ -193,34 +300,43 @@ export default function GroupDetailPage() {
         </label>
       ) : null}
 
-      <section className="grid grid-cols-12 gap-3 xl:grid-cols-8">
-        {groupProducts.map((product) => (
-          <div key={product.id} className="relative col-span-6 sm:col-span-4 md:col-span-3 lg:col-span-2 xl:col-span-1">
-            <div className="absolute left-2 top-2 z-30 inline-flex size-8 items-center justify-center">
-              <input
-                type="checkbox"
-                aria-label={`Selecionar produto ${product.name}`}
-                className="size-4 cursor-pointer"
-                checked={selectedProductIds.includes(product.id)}
-                onChange={(event) => handleToggleProductSelection(product.id, event.target.checked)}
-                onClick={(event) => {
-                  event.stopPropagation()
+      {groupProducts.length === 0 ? (
+        <div className="rounded-lg border border-dashed p-8 text-center">
+          <p className="text-sm font-medium">Nenhum produto cadastrado neste grupo.</p>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Clique em <span className="font-medium">Novo produto</span> para criar o primeiro.
+          </p>
+        </div>
+      ) : (
+        <section className="grid grid-cols-12 gap-3 xl:grid-cols-8">
+          {groupProducts.map((product) => (
+            <div key={product.id} className="relative col-span-6 sm:col-span-4 md:col-span-3 lg:col-span-2 xl:col-span-1">
+              <div className="absolute left-2 top-2 z-30 inline-flex size-8 items-center justify-center">
+                <input
+                  type="checkbox"
+                  aria-label={`Selecionar produto ${product.name}`}
+                  className="size-4 cursor-pointer"
+                  checked={selectedProductIds.includes(product.id)}
+                  onChange={(event) => handleToggleProductSelection(product.id, event.target.checked)}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                  }}
+                />
+              </div>
+              <ProductCard
+                product={product}
+                href={product.affiliateUrl}
+                onEdit={(selectedProduct) => {
+                  setEditingProductId(selectedProduct.id)
+                  setCreateOpen(true)
                 }}
+                onDelete={(selectedProduct) => handleDeleteSingleProduct(selectedProduct.id, selectedProduct.name)}
+                compact
               />
             </div>
-            <ProductCard
-              product={product}
-              href={product.affiliateUrl}
-              onEdit={(selectedProduct) => {
-                setEditingProductId(selectedProduct.id)
-                setCreateOpen(true)
-              }}
-              onDelete={(selectedProduct) => handleDeleteSingleProduct(selectedProduct.id, selectedProduct.name)}
-              compact
-            />
-          </div>
-        ))}
-      </section>
+          ))}
+        </section>
+      )}
 
       <CreateProductDialog
         open={createOpen}
@@ -239,34 +355,58 @@ export default function GroupDetailPage() {
         }
         title={isEditing ? "Editar produto" : "Novo produto"}
         submitLabel={isEditing ? "Salvar alteracoes" : "Criar produto"}
-        onCreate={(payload) => {
-          setAllProducts((prev) => {
-            if (isEditing && editingProductId !== null) {
-              return prev.map((product) =>
-                product.id === editingProductId
-                  ? {
-                      ...product,
-                      name: payload.name,
-                      accentHex: payload.accentHex,
-                      affiliateUrl: payload.affiliateUrl,
-                    }
-                  : product
-              )
-            }
+        onCreate={async (payload) => {
+          if (!session?.backendAccessToken) return
 
-            return [
-              ...prev,
-              {
-                id: nextEntityId(initialGroups, prev),
-                groupId: currentGroup.id,
-                name: payload.name,
-                productCount: 0,
-                accentHex: payload.accentHex,
-                affiliateUrl: payload.affiliateUrl,
-              },
-            ]
-          })
-          setEditingProductId(null)
+          try {
+            if (isEditing && editingProductId !== null) {
+              const updated = await productService.update(
+                editingProductId,
+                { ...payload, groupId: currentGroup.id },
+                session.backendAccessToken
+              )
+
+              setAllProducts((prev) =>
+                prev.map((product) =>
+                  product.id === editingProductId
+                    ? {
+                        id: updated.id,
+                        groupId: updated.groupId,
+                        name: updated.name,
+                        productCount: 0,
+                        accentHex: updated.accentHex,
+                        affiliateUrl: updated.affiliateUrl,
+                      }
+                    : product
+                )
+              )
+              updateGroupProductCount(allProducts.length)
+            } else {
+              const created = await productService.create(
+                { ...payload, groupId: currentGroup.id },
+                session.backendAccessToken
+              )
+              setAllProducts((prev) => {
+                const nextProducts = [
+                  ...prev,
+                  {
+                    id: created.id,
+                    groupId: created.groupId,
+                    name: created.name,
+                    productCount: 0,
+                    accentHex: created.accentHex,
+                    affiliateUrl: created.affiliateUrl,
+                  },
+                ]
+                updateGroupProductCount(nextProducts.length)
+                return nextProducts
+              })
+            }
+            setEditingProductId(null)
+          } catch (error) {
+            showApiToast(error)
+            throw error
+          }
         }}
       />
 

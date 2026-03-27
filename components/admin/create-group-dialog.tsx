@@ -12,17 +12,20 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import type { GroupCardData } from "@/lib/admin/mock-data"
 
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/
 const SLUG_RE = /^[a-z0-9-]+$/
 
-export type CreateGroupPayload = Pick<GroupCardData, "name" | "brandHex" | "iconSlug">
+export type CreateGroupPayload = {
+  name: string
+  brandHex: string
+  iconSlug: string
+}
 
 type CreateGroupDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onCreate: (group: CreateGroupPayload) => void
+  onCreate: (group: CreateGroupPayload) => Promise<void> | void
   initialGroup?: CreateGroupPayload | null
   title?: string
   submitLabel?: string
@@ -49,7 +52,7 @@ export function CreateGroupDialog({
     setError(null)
   }, [open, initialGroup])
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const trimmedName = name.trim()
     const trimmedSlug = iconSlug.trim().toLowerCase()
@@ -70,7 +73,7 @@ export function CreateGroupDialog({
       return
     }
     setError(null)
-    onCreate({ name: trimmedName, brandHex, iconSlug: trimmedSlug })
+    await onCreate({ name: trimmedName, brandHex, iconSlug: trimmedSlug })
     onOpenChange(false)
   }
 
