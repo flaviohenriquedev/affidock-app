@@ -4,7 +4,7 @@ import * as React from "react"
 import Cropper, { type Area } from "react-easy-crop"
 import { useSession } from "next-auth/react"
 import { useTheme } from "next-themes"
-import { Camera, ExternalLink, Loader2, Save } from "lucide-react"
+import { Camera, ChevronDown, ExternalLink, Loader2, Save } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -255,8 +255,8 @@ export default function ProfilePage() {
             />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{profile?.name}</p>
-            <p className="text-muted-foreground truncate text-xs">{profile?.email}</p>
+            <p className="truncate text-xs font-medium md:text-[13px]">{profile?.name}</p>
+            <p className="text-muted-foreground truncate text-[11px] md:text-xs">{profile?.email}</p>
             <p className="text-muted-foreground mt-1 text-xs">Provedor: {profile?.provider === "GOOGLE" ? "Google" : "Local"}</p>
           </div>
         </div>
@@ -343,16 +343,22 @@ export default function ProfilePage() {
             />
           </Field>
           <Field label="Tema" htmlFor="profile-theme">
-            <select
-              id="profile-theme"
-              className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
-              value={form.themePreference}
-              onChange={(event) => setForm((prev) => ({ ...prev, themePreference: event.target.value }))}
-            >
-              <option value="light">Claro</option>
-              <option value="dark">Escuro</option>
-              <option value="system">Sistema</option>
-            </select>
+            <div className="relative">
+              <select
+                id="profile-theme"
+                className="border-input bg-background h-10 w-full appearance-none rounded-md border py-2 pl-3 pr-10 text-sm"
+                value={form.themePreference}
+                onChange={(event) => setForm((prev) => ({ ...prev, themePreference: event.target.value }))}
+              >
+                <option value="light">Claro</option>
+                <option value="dark">Escuro</option>
+                <option value="system">Sistema</option>
+              </select>
+              <ChevronDown
+                className="text-muted-foreground pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2"
+                aria-hidden
+              />
+            </div>
           </Field>
           <Field label="Bio" htmlFor="profile-bio" className="sm:col-span-2">
             <textarea

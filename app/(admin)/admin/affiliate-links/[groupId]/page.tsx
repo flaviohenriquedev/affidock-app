@@ -24,6 +24,7 @@ import { showApiToast } from "@/lib/api/toast-api-error"
 import { groupService } from "@/lib/api/services/group-service"
 import { productService } from "@/lib/api/services/product-service"
 import type { GroupResponse } from "@/lib/api/services/group-service"
+import { useDeferredSkeleton } from "@/hooks/use-deferred-skeleton"
 
 type PendingAction =
   | { type: "deleteSelected"; ids: string[] }
@@ -43,6 +44,7 @@ export default function GroupDetailPage() {
   const [selectedProductIds, setSelectedProductIds] = React.useState<string[]>([])
   const [pendingAction, setPendingAction] = React.useState<PendingAction | null>(null)
   const [confirmCountdown, setConfirmCountdown] = React.useState(0)
+  const showSkeleton = useDeferredSkeleton(loading)
 
   React.useEffect(() => {
     async function loadData() {
@@ -121,27 +123,40 @@ export default function GroupDetailPage() {
         className="bg-card overflow-hidden rounded-lg border border-border/80 shadow-sm"
         aria-hidden
       >
-        <div className="relative aspect-[4/3]">
-          <div className="shimmer h-full w-full bg-muted/60" />
-          <div className="shimmer absolute left-2 top-2 size-4 rounded bg-muted/50" />
-          <div className="shimmer absolute right-2 top-2 size-8 rounded-md bg-muted/50" />
+        <div className="relative aspect-[4/3] overflow-hidden bg-muted/25">
+          <div className="shimmer absolute inset-0 bg-gradient-to-br from-muted/55 via-muted/35 to-muted/20" />
         </div>
-        <div className="space-y-2 p-3">
-          <div className="shimmer h-4 w-4/5 rounded bg-muted/60" />
-          <div className="shimmer h-3 w-2/4 rounded bg-muted/50" />
-          <div className="shimmer h-8 w-2/3 rounded bg-muted/60" />
+        <div className="space-y-2 p-2.5">
+          <div className="shimmer h-3.5 w-[88%] rounded bg-muted/60" />
+          <div className="shimmer h-3 w-3/5 rounded bg-muted/45" />
+          <div className="mt-2 flex items-end gap-2 pt-1">
+            <div className="shimmer h-7 w-[5.25rem] rounded-md bg-muted/55" />
+            <div className="shimmer mb-0.5 h-3 w-12 rounded bg-muted/40" />
+          </div>
         </div>
       </div>
     )
   }
 
-  if (loading) {
+  if (loading && !showSkeleton) {
+    return <div className="min-h-[min(60vh,28rem)]" aria-busy />
+  }
+
+  if (showSkeleton) {
     return (
       <div className="space-y-6">
-        <div className="space-y-2">
-          <div className="shimmer h-9 w-24 rounded bg-muted/50" />
-          <div className="shimmer h-7 w-56 rounded bg-muted/60" />
-          <div className="shimmer h-4 w-72 rounded bg-muted/50" />
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+              <div className="shimmer h-9 w-[5.5rem] shrink-0 rounded-md bg-muted/50" />
+              <div className="shimmer h-8 min-w-0 flex-1 rounded-md bg-muted/55 sm:max-w-xl" />
+            </div>
+            <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 sm:max-w-[min(100%,28rem)] sm:flex-nowrap lg:max-w-none">
+              <div className="shimmer h-9 w-full max-w-[9.5rem] rounded-md bg-muted/50 sm:h-10 sm:w-32" />
+              <div className="shimmer h-9 w-28 rounded-md bg-muted/45 sm:h-10" />
+            </div>
+          </div>
+          <div className="shimmer h-4 max-w-md rounded bg-muted/40" />
         </div>
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
           {Array.from({ length: 8 }).map((_, index) => (
@@ -246,46 +261,53 @@ export default function GroupDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-2">
-          <Button asChild variant="outline" className="h-9 w-fit gap-2">
-            <Link href="/admin/affiliate-links">
+      <div className="flex flex-col gap-3">
+        <div className="flex min-w-0 flex-nowrap items-center gap-2 sm:gap-3 md:gap-4">
+          <Button asChild variant="outline" className="h-9 shrink-0 gap-0 px-2 sm:gap-2 sm:px-3">
+            <Link href="/admin/affiliate-links" title="Voltar">
               <ArrowLeft className="size-4" aria-hidden />
-              Voltar
+              <span className="hidden sm:inline">Voltar</span>
             </Link>
           </Button>
-          <h1 className="text-2xl font-semibold tracking-tight">{currentGroup.name}</h1>
-          <p className="text-muted-foreground text-sm">
-            Produtos relacionados a este grupo de links afiliados.
-          </p>
-        </div>
-        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:justify-end">
-          <AdminAddButton label="Novo produto" onClick={() => setCreateOpen(true)} className="shrink-0" />
-          <Button
-            type="button"
-            variant="outline"
-            className="h-10 shrink-0 cursor-pointer gap-2 px-2.5 sm:px-3"
-            onClick={handleDeleteGroup}
-            aria-label="Excluir grupo"
-            title="Excluir grupo"
-          >
-            <FolderX className="size-4" aria-hidden />
-            <span className="hidden sm:inline">Excluir grupo</span>
-          </Button>
-          {selectedProductIds.length > 0 ? (
+          <h1 className="text-foreground min-w-0 flex-1 truncate text-base font-semibold leading-snug tracking-tight sm:text-xl md:text-2xl">
+            {currentGroup.name}
+          </h1>
+          <div className="flex shrink-0 flex-nowrap items-center justify-end gap-1.5 sm:gap-2 md:max-w-none">
+            <AdminAddButton
+              label="Novo produto"
+              onClick={() => setCreateOpen(true)}
+              className="shrink-0"
+              compactOnMobile
+            />
             <Button
               type="button"
-              variant="destructive"
-              className="h-10 shrink-0 cursor-pointer gap-2 px-2.5 sm:px-3"
-              onClick={handleDeleteSelectedProducts}
-              aria-label={`Excluir selecionados (${selectedProductIds.length})`}
-              title={`Excluir selecionados (${selectedProductIds.length})`}
+              variant="outline"
+              className="h-9 shrink-0 cursor-pointer gap-2 px-2.5 sm:h-10 sm:px-3"
+              onClick={handleDeleteGroup}
+              aria-label="Excluir grupo"
+              title="Excluir grupo"
             >
-              <Trash2 className="size-4" aria-hidden />
-              <span className="hidden sm:inline">Excluir selecionados ({selectedProductIds.length})</span>
+              <FolderX className="size-4" aria-hidden />
+              <span className="hidden sm:inline">Excluir grupo</span>
             </Button>
-          ) : null}
+            {selectedProductIds.length > 0 ? (
+              <Button
+                type="button"
+                variant="destructive"
+                className="h-9 shrink-0 cursor-pointer gap-2 px-2.5 sm:h-10 sm:px-3"
+                onClick={handleDeleteSelectedProducts}
+                aria-label={`Excluir selecionados (${selectedProductIds.length})`}
+                title={`Excluir selecionados (${selectedProductIds.length})`}
+              >
+                <Trash2 className="size-4" aria-hidden />
+                <span className="hidden sm:inline">Excluir selecionados ({selectedProductIds.length})</span>
+              </Button>
+            ) : null}
+          </div>
         </div>
+        <p className="text-muted-foreground text-sm">
+          Produtos relacionados a este grupo de links afiliados.
+        </p>
       </div>
 
       {groupProducts.length > 0 ? (

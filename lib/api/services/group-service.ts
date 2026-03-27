@@ -11,7 +11,7 @@ export interface GroupRequest {
 export interface GroupResponse extends BaseAuditableEntity {
   name: string
   brandHex: string
-  iconSlug: string
+  iconSlug?: string | null
   coverImageUrl?: string | null
   productCount: number
 }

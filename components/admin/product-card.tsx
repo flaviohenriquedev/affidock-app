@@ -87,82 +87,63 @@ export function ProductCard({ product, href, className, compact = false, onEdit,
   )
 
   const sharedClassName = cn(
-    "bg-card group flex cursor-pointer touch-manipulation flex-col overflow-hidden rounded-lg border border-border/80 shadow-sm transition-shadow active:opacity-95",
+    "bg-card relative flex min-h-0 min-w-0 flex-1 cursor-pointer touch-manipulation flex-col overflow-hidden rounded-lg border border-border/80 shadow-sm transition-shadow active:opacity-95",
     "hover:border-primary/35 hover:shadow-md",
     href && "focus-visible:ring-ring cursor-pointer focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
   )
 
-  if (href) {
+  const actionColumn = onEdit || onDelete ? (
+    <div className="flex shrink-0 flex-col items-center justify-start gap-1 self-stretch py-1 opacity-100 transition-all duration-200 ease-out translate-x-0 pointer-events-auto md:pointer-events-none md:translate-x-1 md:opacity-0 md:group-hover/card-row:pointer-events-auto md:group-hover/card-row:translate-x-0 md:group-hover/card-row:opacity-100">
+      {onEdit ? (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            onEdit(product)
+          }}
+          aria-label={`Editar produto ${product.name}`}
+          className={cardEditButtonClassName}
+        >
+          <Pencil className="size-3" strokeWidth={2} />
+        </button>
+      ) : null}
+      {onDelete ? (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            onDelete(product)
+          }}
+          aria-label={`Excluir produto ${product.name}`}
+          className={cardDeleteButtonClassName}
+        >
+          <Trash2 className="size-3" strokeWidth={2} />
+        </button>
+      ) : null}
+    </div>
+  ) : null
+
+  const cardInner =
+    href ? (
+      <a href={href} className={sharedClassName} target="_blank" rel="noreferrer noopener">
+        {content}
+      </a>
+    ) : (
+      <div className={sharedClassName}>{content}</div>
+    )
+
+  if (actionColumn) {
     return (
-      <article className={cn("relative", className)}>
-        <a href={href} className={sharedClassName} target="_blank" rel="noreferrer noopener">
-          {content}
-        </a>
-        {onEdit || onDelete ? (
-          <div className="absolute right-2 top-2 z-30 flex items-center gap-1">
-            {onEdit ? (
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.preventDefault()
-                  event.stopPropagation()
-                  onEdit(product)
-                }}
-                aria-label={`Editar produto ${product.name}`}
-                className={cardEditButtonClassName}
-              >
-                <Pencil className="size-3.5" strokeWidth={2} />
-              </button>
-            ) : null}
-            {onDelete ? (
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.preventDefault()
-                  event.stopPropagation()
-                  onDelete(product)
-                }}
-                aria-label={`Excluir produto ${product.name}`}
-                className={cardDeleteButtonClassName}
-              >
-                <Trash2 className="size-3.5" strokeWidth={2} />
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-      </article>
+      <div className={cn("group/card-row flex min-w-0 items-stretch gap-1.5", className)}>
+        {cardInner}
+        {actionColumn}
+      </div>
     )
   }
 
-  return (
-    <article className={cn("relative", className)}>
-      {onEdit || onDelete ? (
-        <div className="absolute right-2 top-2 z-30 flex items-center gap-1">
-          {onEdit ? (
-            <button
-              type="button"
-              onClick={() => onEdit(product)}
-              aria-label={`Editar produto ${product.name}`}
-              className={cardEditButtonClassName}
-            >
-              <Pencil className="size-3.5" strokeWidth={2} />
-            </button>
-          ) : null}
-          {onDelete ? (
-            <button
-              type="button"
-              onClick={() => onDelete(product)}
-              aria-label={`Excluir produto ${product.name}`}
-              className={cardDeleteButtonClassName}
-            >
-              <Trash2 className="size-3.5" strokeWidth={2} />
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-      <div className={sharedClassName}>{content}</div>
-    </article>
-  )
+  return <div className={cn("min-w-0", className)}>{cardInner}</div>
 }
 
 function formatCentsToBrl(value?: number | null): string | null {

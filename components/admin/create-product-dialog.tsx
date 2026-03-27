@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Loader2, Search } from "lucide-react"
+import { Camera, Loader2, Search } from "lucide-react"
 import { useSession } from "next-auth/react"
 import {
   Dialog,
@@ -14,10 +14,13 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { ImageUrlOrUploadField, PRODUCT_CARD_IMAGE_ASPECT } from "@/components/admin/image-url-or-upload-field"
+import { PRODUCT_CARD_IMAGE_ASPECT } from "@/components/admin/image-url-or-upload-field"
+import { ImageCropUploadDialog } from "@/components/admin/image-crop-upload-dialog"
+import { ImageSourcePickerDialog } from "@/components/admin/image-source-picker-dialog"
 import { httpRequest } from "@/lib/api/http-client"
 import { showApiToast } from "@/lib/api/toast-api-error"
 import { toast } from "@/hooks/use-toast"
+import { resolveApiUrl } from "@/lib/api/resolve-api-url"
 
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/
 
@@ -87,6 +90,9 @@ export function CreateProductDialog({
   const [enrichSource, setEnrichSource] = React.useState<string | null>(null)
   const [enrichWarnings, setEnrichWarnings] = React.useState<string[]>([])
   const [error, setError] = React.useState<string | null>(null)
+  const [sourcePickerOpen, setSourcePickerOpen] = React.useState(false)
+  const [cropOpen, setCropOpen] = React.useState(false)
+  const [cropSrc, setCropSrc] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     if (!open) {
@@ -103,6 +109,22 @@ export function CreateProductDialog({
     setEnrichWarnings([])
     setError(null)
   }, [open, initialProduct])
+
+  const imagePreview = resolveApiUrl(imageUrl.trim() || null)
+
+  function handleCropDialogChange(next: boolean) {
+    setCropOpen(next)
+    if (!next) setCropSrc(null)
+  }
+
+  function handlePickedFile(file: File) {
+    const reader = new FileReader()
+    reader.onload = () => {
+      setCropSrc(reader.result as string)
+      setCropOpen(true)
+    }
+    reader.readAsDataURL(file)
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -222,155 +244,199 @@ export function CreateProductDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="max-w-lg sm:max-w-xl md:max-w-2xl lg:max-w-3xl"
-        aria-describedby="create-product-desc"
-      >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription id="create-product-desc">
-            Cadastre um produto para organizar sua estrutura de links afiliados.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-2">
-          <div className="grid gap-2">
-            <Label htmlFor="product-name">Nome do produto</Label>
-            <Input
-              id="product-name"
-              name="name"
-              autoComplete="off"
-              placeholder="Ex.: Kit Afiliado Pro"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="product-producer-name">Produtor</Label>
-            <Input
-              id="product-producer-name"
-              name="producerName"
-              placeholder="Ex.: Escola Para Detailers"
-              autoComplete="off"
-              value={producerName}
-              onChange={(e) => setProducerName(e.target.value)}
-            />
-          </div>
-          <div className="grid gap-2 md:col-span-2">
-            <Label htmlFor="product-accent">Cor de destaque</Label>
-            <div className="flex gap-2">
-              <input
-                id="product-accent-color"
-                type="color"
-                aria-label="Seletor de cor de destaque"
-                className="border-input size-11 shrink-0 cursor-pointer rounded-lg border bg-transparent p-0.5"
-                value={HEX_RE.test(accentHex) ? accentHex : "#605dff"}
-                onChange={(e) => setAccentHex(e.target.value)}
-              />
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent
+          className="max-w-lg sm:max-w-xl md:max-w-2xl lg:max-w-3xl"
+          aria-describedby="create-product-desc"
+        >
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription id="create-product-desc">
+              Cadastre um produto para organizar sua estrutura de links afiliados.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-2">
+            <section className="border-border/70 bg-card overflow-hidden rounded-xl border md:col-span-2">
+              <div className="relative aspect-[4/3] min-h-[12rem] w-full sm:min-h-[13rem] sm:max-h-[min(40vh,320px)]">
+                {imagePreview ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={imagePreview} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    <div
+                      className="absolute inset-x-0 bottom-0 h-1"
+                      style={{ backgroundColor: accentHex }}
+                      aria-hidden
+                    />
+                  </>
+                ) : (
+                  <div
+                    className="absolute inset-0 bg-muted/40"
+                    style={{
+                      background: `linear-gradient(145deg, ${HEX_RE.test(accentHex) ? accentHex : "#605dff"}28 0%, transparent 65%)`,
+                    }}
+                  />
+                )}
+                <div className="absolute inset-x-0 bottom-0 z-[1] bg-gradient-to-t from-black/60 via-black/25 to-transparent p-3 pt-10 sm:p-4 sm:pt-12">
+                  <label htmlFor="product-name-hero" className="sr-only">
+                    Nome do produto
+                  </label>
+                  <Input
+                    id="product-name-hero"
+                    name="name"
+                    autoComplete="off"
+                    placeholder="Nome do produto"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="border border-border/45 bg-background/95 text-foreground font-normal shadow-sm placeholder:font-normal placeholder:text-muted-foreground/55 focus-visible:border-border/55 focus-visible:shadow-none focus-visible:ring-1 focus-visible:ring-ring/25 focus-visible:ring-offset-0 sm:text-base md:text-lg"
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="bg-background/90 absolute right-3 top-3 z-[2] inline-flex size-9 items-center justify-center rounded-full border border-border/70 shadow-sm backdrop-blur-sm transition hover:bg-background"
+                  onClick={() => setSourcePickerOpen(true)}
+                  title="Alterar imagem do produto"
+                  aria-label="Alterar imagem do produto"
+                >
+                  <Camera className="size-4" />
+                </button>
+              </div>
+            </section>
+
+            <div className="grid gap-2">
+              <Label htmlFor="product-producer-name">Produtor</Label>
               <Input
-                id="product-accent"
-                name="accentHex"
-                placeholder="#605dff"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                value={accentHex}
-                onChange={(e) => setAccentHex(e.target.value)}
-                className="min-w-0 flex-1 font-mono text-sm"
+                id="product-producer-name"
+                name="producerName"
+                placeholder="Ex.: Escola Para Detailers"
+                autoComplete="off"
+                value={producerName}
+                onChange={(e) => setProducerName(e.target.value)}
               />
             </div>
-          </div>
-          <div className="grid gap-2 md:col-span-2">
-            <Label htmlFor="product-affiliate-url">Link de afiliado</Label>
-            <div className="flex gap-2">
-              <Input
-                id="product-affiliate-url"
-                name="affiliateUrl"
-                type="url"
-                inputMode="url"
-                placeholder="https://..."
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                value={affiliateUrl}
-                onChange={(e) => setAffiliateUrl(e.target.value)}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 shrink-0 gap-2 px-3"
-                onClick={handleEnrichFromLink}
-                disabled={enriching}
-                title="Buscar dados automaticamente"
-              >
-                {enriching ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
-                <span className="hidden sm:inline">Buscar</span>
-              </Button>
+            <div className="grid gap-2">
+              <Label htmlFor="product-accent">Cor de destaque</Label>
+              <div className="flex gap-2">
+                <input
+                  id="product-accent-color"
+                  type="color"
+                  aria-label="Seletor de cor de destaque"
+                  className="border-input size-11 shrink-0 cursor-pointer rounded-lg border bg-transparent p-0.5"
+                  value={HEX_RE.test(accentHex) ? accentHex : "#605dff"}
+                  onChange={(e) => setAccentHex(e.target.value)}
+                />
+                <Input
+                  id="product-accent"
+                  name="accentHex"
+                  placeholder="#605dff"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={accentHex}
+                  onChange={(e) => setAccentHex(e.target.value)}
+                  className="min-w-0 flex-1 font-mono text-sm"
+                />
+              </div>
             </div>
-            {labelEnrichSource(enrichSource) ? (
-              <p className="text-muted-foreground text-xs">
-                Fonte da extração: <span className="text-foreground font-medium">{labelEnrichSource(enrichSource)}</span>
+            <div className="grid gap-2 md:col-span-2">
+              <Label htmlFor="product-affiliate-url">Link de afiliado</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="product-affiliate-url"
+                  name="affiliateUrl"
+                  type="url"
+                  inputMode="url"
+                  placeholder="https://..."
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={affiliateUrl}
+                  onChange={(e) => setAffiliateUrl(e.target.value)}
+                  className="min-w-0 flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11 w-[7.25rem] shrink-0 gap-2 px-3"
+                  onClick={handleEnrichFromLink}
+                  disabled={enriching}
+                  title="Buscar dados automaticamente"
+                >
+                  {enriching ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
+                  <span className="hidden sm:inline">Buscar</span>
+                </Button>
+              </div>
+              {labelEnrichSource(enrichSource) ? (
+                <p className="text-muted-foreground text-xs">
+                  Fonte da extração: <span className="text-foreground font-medium">{labelEnrichSource(enrichSource)}</span>
+                </p>
+              ) : null}
+              {enrichWarnings.length > 0 ? (
+                <ul className="text-muted-foreground list-inside list-disc text-xs">
+                  {labelEnrichWarnings(enrichWarnings).map((line, i) => (
+                    <li key={`${line}-${i}`}>{line}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2 md:col-span-2">
+              <div className="grid gap-2">
+                <Label htmlFor="product-original-price">Preco original</Label>
+                <Input
+                  id="product-original-price"
+                  name="originalPrice"
+                  inputMode="numeric"
+                  placeholder="R$ 0,00"
+                  value={originalPriceMasked}
+                  onChange={(e) => setOriginalPriceMasked(formatBrlMaskInput(e.target.value))}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="product-sale-price">Preco de venda</Label>
+                <Input
+                  id="product-sale-price"
+                  name="salePrice"
+                  inputMode="numeric"
+                  placeholder="R$ 0,00"
+                  value={salePriceMasked}
+                  onChange={(e) => setSalePriceMasked(formatBrlMaskInput(e.target.value))}
+                />
+              </div>
+            </div>
+            {error ? (
+              <p className="text-destructive text-sm md:col-span-2" role="alert">
+                {error}
               </p>
             ) : null}
-            {enrichWarnings.length > 0 ? (
-              <ul className="text-muted-foreground list-inside list-disc text-xs">
-                {labelEnrichWarnings(enrichWarnings).map((line, i) => (
-                  <li key={`${line}-${i}`}>{line}</li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-          <div className="md:col-span-2">
-            <ImageUrlOrUploadField
-              id="product-image-url"
-              label="URL da imagem"
-              value={imageUrl}
-              onChange={setImageUrl}
-              token={session?.backendAccessToken}
-              cropAspect={PRODUCT_CARD_IMAGE_ASPECT}
-              cropTitle="Ajustar imagem do produto"
-              cropDescription="Recorte na mesma proporcao do card na lista (4:3). Depois a imagem e enviada para o armazenamento do app, como a foto de perfil."
-              hint="Cole um link ou use Enviar para escolher um arquivo, ajustar o recorte e salvar — igual ao fluxo da foto de perfil."
-            />
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2 md:col-span-2">
-            <div className="grid gap-2">
-              <Label htmlFor="product-original-price">Preco original</Label>
-              <Input
-                id="product-original-price"
-                name="originalPrice"
-                inputMode="numeric"
-                placeholder="R$ 0,00"
-                value={originalPriceMasked}
-                onChange={(e) => setOriginalPriceMasked(formatBrlMaskInput(e.target.value))}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="product-sale-price">Preco de venda</Label>
-              <Input
-                id="product-sale-price"
-                name="salePrice"
-                inputMode="numeric"
-                placeholder="R$ 0,00"
-                value={salePriceMasked}
-                onChange={(e) => setSalePriceMasked(formatBrlMaskInput(e.target.value))}
-              />
-            </div>
-          </div>
-          {error ? (
-            <p className="text-destructive text-sm md:col-span-2" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <DialogFooter className="gap-2 sm:gap-2 md:col-span-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancelar
-            </Button>
-            <Button type="submit">{submitLabel}</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+            <DialogFooter className="gap-2 sm:gap-2 md:col-span-2">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">{submitLabel}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <ImageSourcePickerDialog
+        open={sourcePickerOpen}
+        onOpenChange={setSourcePickerOpen}
+        title="Imagem do produto"
+        onPickFile={handlePickedFile}
+        onApplyUrl={(url) => setImageUrl(url)}
+      />
+
+      <ImageCropUploadDialog
+        open={cropOpen}
+        onOpenChange={handleCropDialogChange}
+        imageSrc={cropSrc}
+        aspect={PRODUCT_CARD_IMAGE_ASPECT}
+        title="Ajustar imagem do produto"
+        description="Recorte na mesma proporcao do card na lista (4:3). Depois a imagem e enviada para o armazenamento do app, como a foto de perfil."
+        token={session?.backendAccessToken}
+        onUploaded={(url) => setImageUrl(url)}
+      />
+    </>
   )
 }
 

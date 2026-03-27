@@ -241,8 +241,8 @@ export function AdminShell({ children, user }: AdminShellProps) {
           <div className="flex h-full items-center justify-end p-3 md:p-4">
             <div ref={menuRef} className="relative flex w-full items-center justify-end gap-2 sm:gap-3 md:w-auto">
               <div className="max-w-[calc(100%-3.5rem)] min-w-0 text-right sm:max-w-[65%] md:max-w-none">
-                <span className="text-foreground block truncate text-sm font-medium leading-tight md:text-base">{displayName}</span>
-                <span className="text-muted-foreground mt-0.5 block truncate text-xs md:text-sm">{displayEmail}</span>
+                <span className="text-foreground block truncate text-xs font-medium leading-tight md:text-[13px]">{displayName}</span>
+                <span className="text-muted-foreground mt-0.5 block truncate text-[11px] md:text-xs">{displayEmail}</span>
               </div>
               <button type="button" onClick={() => setMenuOpen((value) => !value)} className="ring-border/60 hover:ring-primary/30 cursor-pointer shrink-0 rounded-full ring-2 transition hover:scale-[1.01]" aria-label="Abrir menu do usuario">
                 {userAvatarUrl && !avatarImageFailed ? (

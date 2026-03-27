@@ -7,18 +7,16 @@ import { Pencil } from "lucide-react"
 import { cardEditButtonClassName } from "@/components/admin/card-action-styles"
 import { cn } from "@/lib/utils"
 import { resolveApiUrl } from "@/lib/api/resolve-api-url"
+import { googleStyleInitials } from "@/lib/initials"
 
 export type GroupCardData = {
   id: string
   name: string
   productCount: number
   brandHex: string
-  iconSlug: string
+  iconSlug?: string | null
   coverImageUrl?: string | null
 }
-
-const editBtnClass =
-  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-emerald-600/80 bg-emerald-50 text-emerald-700 shadow-sm transition-colors hover:bg-emerald-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none dark:border-emerald-500/70 dark:bg-emerald-950/50 dark:text-emerald-400 dark:hover:bg-emerald-950/70"
 
 type GroupCardProps = {
   group: GroupCardData
@@ -30,12 +28,17 @@ type GroupCardProps = {
 export function GroupCard({ group, href, className, onEdit }: GroupCardProps) {
   const [logoFailed, setLogoFailed] = React.useState(false)
   const hexForUrl = group.brandHex.replace("#", "")
-  const logoSrc = `https://cdn.simpleicons.org/${group.iconSlug}/${hexForUrl}`
+  const slug = group.iconSlug?.trim() ?? ""
+  const logoSrc = slug ? `https://cdn.simpleicons.org/${slug}/${hexForUrl}` : ""
   const coverResolved = resolveApiUrl(group.coverImageUrl ?? null)
+  const hasCover = Boolean(coverResolved)
+  const showSimpleIcon = Boolean(slug) && !hasCover && !logoFailed
+
+  const initials = googleStyleInitials(group.name)
 
   const content = (
     <>
-      <figure className="relative flex aspect-[5/3] items-center justify-center overflow-hidden px-4 py-5 sm:px-5 sm:py-6">
+      <figure className="relative flex aspect-[9/10] w-full items-center justify-center overflow-hidden px-4 py-5 sm:px-5 sm:py-6">
         {coverResolved ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -53,8 +56,8 @@ export function GroupCard({ group, href, className, onEdit }: GroupCardProps) {
             }}
           />
         )}
-        <div className="relative z-10">
-          {!logoFailed ? (
+        {!hasCover && showSimpleIcon ? (
+          <div className="relative z-10">
             <Image
               src={logoSrc}
               alt={group.name}
@@ -64,16 +67,16 @@ export function GroupCard({ group, href, className, onEdit }: GroupCardProps) {
               unoptimized
               onError={() => setLogoFailed(true)}
             />
-          ) : (
-            <span
-              className="text-2xl font-semibold tracking-tight drop-shadow-sm sm:text-3xl"
-              style={{ color: group.brandHex }}
-              aria-hidden
-            >
-              {group.name.slice(0, 2).toUpperCase()}
-            </span>
-          )}
-        </div>
+          </div>
+        ) : !hasCover ? (
+          <div
+            className="relative z-10 grid size-14 place-items-center rounded-full border border-border/40 bg-background/85 text-base font-semibold tracking-tight shadow-sm backdrop-blur-sm sm:size-16 sm:text-lg"
+            style={{ color: group.brandHex }}
+            aria-hidden
+          >
+            {initials}
+          </div>
+        ) : null}
       </figure>
 
       <div className="card-body flex flex-1 flex-col gap-1.5 p-3 pt-2">
@@ -85,52 +88,51 @@ export function GroupCard({ group, href, className, onEdit }: GroupCardProps) {
     </>
   )
 
-  const sharedClassName = cn(
-    "bg-card group relative flex cursor-pointer touch-manipulation flex-col overflow-hidden rounded-lg border border-border/80 shadow-sm transition-[border-color,box-shadow] duration-200 active:opacity-95",
+  const cardClassName = cn(
+    "bg-card relative flex min-h-0 min-w-0 flex-1 cursor-pointer touch-manipulation flex-col overflow-hidden rounded-lg border border-border/80 shadow-sm transition-[border-color,box-shadow] duration-200 active:opacity-95",
     "hover:shadow-md hover:border-[color:var(--group-brand)]",
     href && "focus-visible:ring-ring cursor-pointer focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
-    className,
   )
 
   const style = { ["--group-brand" as string]: group.brandHex } as React.CSSProperties
 
-  if (href) {
-    return (
-      <article className={sharedClassName} style={style}>
-        <Link href={href} className="block">
-          {content}
-        </Link>
-        {onEdit ? (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.preventDefault()
-              event.stopPropagation()
-              onEdit(group)
-            }}
-            aria-label={`Editar grupo ${group.name}`}
-            className={cn(cardEditButtonClassName, "absolute right-2 top-2 z-30")}
-          >
-            <Pencil className="size-3.5" strokeWidth={2} />
-          </button>
-        ) : null}
-      </article>
-    )
-  }
+  const actionsColumn = onEdit ? (
+    <div className="flex shrink-0 flex-col items-center justify-start gap-1 self-stretch py-1 opacity-100 transition-all duration-200 ease-out translate-x-0 pointer-events-auto md:pointer-events-none md:translate-x-1 md:opacity-0 md:group-hover/card-row:pointer-events-auto md:group-hover/card-row:translate-x-0 md:group-hover/card-row:opacity-100">
+      <button
+        type="button"
+        onClick={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          onEdit(group)
+        }}
+        aria-label={`Editar grupo ${group.name}`}
+        className={cardEditButtonClassName}
+      >
+        <Pencil className="size-3" strokeWidth={2} />
+      </button>
+    </div>
+  ) : null
 
-  return (
-    <article className={sharedClassName} style={style}>
-      {onEdit ? (
-        <button
-          type="button"
-          onClick={() => onEdit(group)}
-          aria-label={`Editar grupo ${group.name}`}
-          className={cn(cardEditButtonClassName, "absolute right-2 top-2 z-20")}
-        >
-          <Pencil className="size-3.5" strokeWidth={2} />
-        </button>
-      ) : null}
+  const inner = href ? (
+    <article className={cardClassName} style={style}>
+      <Link href={href} className="block">
+        {content}
+      </Link>
+    </article>
+  ) : (
+    <article className={cardClassName} style={style}>
       {content}
     </article>
   )
+
+  if (actionsColumn) {
+    return (
+      <div className={cn("group/card-row flex min-w-0 items-stretch gap-1.5", className)}>
+        {inner}
+        {actionsColumn}
+      </div>
+    )
+  }
+
+  return <div className={cn("min-w-0", className)}>{inner}</div>
 }

@@ -10,8 +10,8 @@ import { ImageCropUploadDialog } from "@/components/admin/image-crop-upload-dial
 /** Mesma proporcao do card na lista de produtos (`compact`): `aspect-[4/3]`. */
 export const PRODUCT_CARD_IMAGE_ASPECT = 4 / 3
 
-/** Mesma proporcao do card de grupo: `aspect-[5/3]`. */
-export const GROUP_CARD_IMAGE_ASPECT = 5 / 3
+/** Mesma proporcao do card de grupo: retrato `aspect-[9/10]` (~1/3 menos alto que 3/5). */
+export const GROUP_CARD_IMAGE_ASPECT = 9 / 10
 
 type ImageUrlOrUploadFieldProps = {
   id: string
@@ -100,9 +100,9 @@ export function ImageUrlOrUploadField({
         </Button>
       </div>
       {value ? (
-        <div className="border-border/70 bg-muted/30 flex max-h-24 max-w-40 items-center justify-center overflow-hidden rounded-lg border">
+        <div className="border-border/70 bg-muted/30 flex max-h-36 max-w-[13rem] items-center justify-center overflow-hidden rounded-lg border sm:max-h-40 sm:max-w-[15rem]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={value} alt="" className="max-h-24 max-w-full object-contain" />
+          <img src={value} alt="" className="max-h-36 max-w-full object-contain sm:max-h-40" />
         </div>
       ) : null}
       {hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}

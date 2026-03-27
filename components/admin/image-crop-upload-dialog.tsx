@@ -20,7 +20,7 @@ type ImageCropUploadDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   imageSrc: string | null
-  /** Proporcao da moldura (ex.: 16/10 produto padrao, 4/3 grid compacto, 5/3 grupo). */
+  /** Proporcao largura/altura do recorte (ex.: 4/3 produto, 9/10 grupo retrato). */
   aspect: number
   title: string
   description: string
@@ -75,20 +75,38 @@ export function ImageCropUploadDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="relative h-[min(70vh,360px)] w-full min-h-[220px] overflow-hidden rounded-lg bg-muted/40">
-            {imageSrc ? (
-              <Cropper
-                image={imageSrc}
-                crop={crop}
-                zoom={zoom}
-                aspect={aspect}
-                cropShape="rect"
-                showGrid
-                onCropChange={setCrop}
-                onZoomChange={setZoom}
-                onCropComplete={(_, areaPixels) => setCroppedAreaPixels(areaPixels)}
-              />
-            ) : null}
+          {/*
+            aspect = largura/altura (react-easy-crop). padding-bottom % = altura/largura = 1/aspect.
+            Ex.: grupo 9/10 → moldura retrato igual ao card.
+          */}
+          <div className="relative mx-auto w-full max-w-full overflow-hidden rounded-lg bg-muted/40">
+            <div
+              className="pointer-events-none w-full"
+              style={{ paddingBottom: `${(1 / aspect) * 100}%` }}
+              aria-hidden
+            />
+            <div className="absolute inset-0">
+              {imageSrc ? (
+                <Cropper
+                  image={imageSrc}
+                  crop={crop}
+                  zoom={zoom}
+                  aspect={aspect}
+                  cropShape="rect"
+                  showGrid
+                  onCropChange={setCrop}
+                  onZoomChange={setZoom}
+                  onCropComplete={(_, areaPixels) => setCroppedAreaPixels(areaPixels)}
+                  style={{
+                    containerStyle: {
+                      width: "100%",
+                      height: "100%",
+                      position: "relative",
+                    },
+                  }}
+                />
+              ) : null}
+            </div>
           </div>
           <div>
             <label className="text-muted-foreground text-xs">Zoom</label>
