@@ -16,27 +16,39 @@ import type { ProductCardData } from "@/lib/admin/mock-data"
 
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/
 
-export type CreateProductPayload = Pick<ProductCardData, "name" | "accentHex">
+export type CreateProductPayload = Pick<ProductCardData, "name" | "accentHex" | "affiliateUrl">
 
 type CreateProductDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   onCreate: (product: CreateProductPayload) => void
+  initialProduct?: CreateProductPayload | null
+  title?: string
+  submitLabel?: string
 }
 
-export function CreateProductDialog({ open, onOpenChange, onCreate }: CreateProductDialogProps) {
+export function CreateProductDialog({
+  open,
+  onOpenChange,
+  onCreate,
+  initialProduct = null,
+  title = "Novo produto",
+  submitLabel = "Criar produto",
+}: CreateProductDialogProps) {
   const [name, setName] = React.useState("")
   const [accentHex, setAccentHex] = React.useState("#605dff")
+  const [affiliateUrl, setAffiliateUrl] = React.useState("")
   const [error, setError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     if (!open) {
       return
     }
-    setName("")
-    setAccentHex("#605dff")
+    setName(initialProduct?.name ?? "")
+    setAccentHex(initialProduct?.accentHex ?? "#605dff")
+    setAffiliateUrl(initialProduct?.affiliateUrl ?? "")
     setError(null)
-  }, [open])
+  }, [open, initialProduct])
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -49,10 +61,22 @@ export function CreateProductDialog({ open, onOpenChange, onCreate }: CreateProd
       setError("Use uma cor em hexadecimal com 6 digitos (ex.: #605dff).")
       return
     }
+    const trimmedUrl = affiliateUrl.trim()
+    if (!trimmedUrl) {
+      setError("Informe o link de afiliado.")
+      return
+    }
+    try {
+      new URL(trimmedUrl)
+    } catch {
+      setError("Informe uma URL valida (ex.: https://site.com/produto).")
+      return
+    }
     setError(null)
     onCreate({
       name: trimmedName,
       accentHex,
+      affiliateUrl: trimmedUrl,
     })
     onOpenChange(false)
   }
@@ -61,7 +85,7 @@ export function CreateProductDialog({ open, onOpenChange, onCreate }: CreateProd
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md" aria-describedby="create-product-desc">
         <DialogHeader>
-          <DialogTitle>Novo produto</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription id="create-product-desc">
             Cadastre um produto para organizar sua estrutura de links afiliados.
           </DialogDescription>
@@ -102,6 +126,21 @@ export function CreateProductDialog({ open, onOpenChange, onCreate }: CreateProd
               />
             </div>
           </div>
+          <div className="grid gap-2">
+            <Label htmlFor="product-affiliate-url">Link de afiliado</Label>
+            <Input
+              id="product-affiliate-url"
+              name="affiliateUrl"
+              type="url"
+              inputMode="url"
+              placeholder="https://..."
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              value={affiliateUrl}
+              onChange={(e) => setAffiliateUrl(e.target.value)}
+            />
+          </div>
           {error ? (
             <p className="text-destructive text-sm" role="alert">
               {error}
@@ -111,7 +150,7 @@ export function CreateProductDialog({ open, onOpenChange, onCreate }: CreateProd
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancelar
             </Button>
-            <Button type="submit">Criar produto</Button>
+            <Button type="submit">{submitLabel}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -6,6 +6,8 @@ import { CreateGroupDialog } from "@/components/admin/create-group-dialog"
 import { GroupCard } from "@/components/admin/group-card"
 import { initialGroups, initialProducts, nextEntityId, type GroupCardData } from "@/lib/admin/mock-data"
 
+const DELETED_GROUPS_STORAGE_KEY = "affidock.deletedGroupIds"
+
 export default function AffiliateLinksPage() {
   const [groups, setGroups] = React.useState<GroupCardData[]>(initialGroups)
   const [createOpen, setCreateOpen] = React.useState(false)
@@ -13,6 +15,14 @@ export default function AffiliateLinksPage() {
 
   const editingGroup = groups.find((group) => group.id === editingGroupId) ?? null
   const isEditing = editingGroup !== null
+
+  React.useEffect(() => {
+    const storedRaw = window.localStorage.getItem(DELETED_GROUPS_STORAGE_KEY)
+    if (!storedRaw) return
+    const deletedIds = JSON.parse(storedRaw) as number[]
+    if (!Array.isArray(deletedIds) || deletedIds.length === 0) return
+    setGroups((prev) => prev.filter((group) => !deletedIds.includes(group.id)))
+  }, [])
 
   return (
     <div className="space-y-6">

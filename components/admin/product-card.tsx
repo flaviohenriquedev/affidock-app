@@ -1,7 +1,6 @@
 "use client"
 
-import Link from "next/link"
-import { Package } from "lucide-react"
+import { Package, Pencil, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { ProductCardData } from "@/lib/admin/mock-data"
 
@@ -10,9 +9,11 @@ type ProductCardProps = {
   href?: string
   className?: string
   compact?: boolean
+  onEdit?: (product: ProductCardData) => void
+  onDelete?: (product: ProductCardData) => void
 }
 
-export function ProductCard({ product, href, className, compact = false }: ProductCardProps) {
+export function ProductCard({ product, href, className, compact = false, onEdit, onDelete }: ProductCardProps) {
   const content = (
     <>
       <figure
@@ -53,17 +54,78 @@ export function ProductCard({ product, href, className, compact = false }: Produ
   const sharedClassName = cn(
     "bg-card group flex cursor-pointer touch-manipulation flex-col overflow-hidden rounded-lg border border-border/80 shadow-sm transition-shadow active:opacity-95",
     "hover:border-primary/35 hover:shadow-md",
-    href && "focus-visible:ring-ring cursor-pointer focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
-    className
+    href && "focus-visible:ring-ring cursor-pointer focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
   )
 
   if (href) {
     return (
-      <Link href={href} className={sharedClassName}>
-        {content}
-      </Link>
+      <article className={cn("relative", className)}>
+        <a href={href} className={sharedClassName} target="_blank" rel="noreferrer noopener">
+          {content}
+        </a>
+        {onEdit || onDelete ? (
+          <div className="absolute right-2 top-2 z-30 flex items-center gap-1">
+            {onEdit ? (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  onEdit(product)
+                }}
+                aria-label={`Editar produto ${product.name}`}
+                className="text-muted-foreground hover:text-foreground hover:border-primary/35 hover:bg-background/90 inline-flex size-8 cursor-pointer items-center justify-center rounded-md border border-transparent bg-transparent transition-colors"
+              >
+                <Pencil className="size-4" />
+              </button>
+            ) : null}
+            {onDelete ? (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  onDelete(product)
+                }}
+                aria-label={`Excluir produto ${product.name}`}
+                className="text-muted-foreground hover:text-destructive hover:border-destructive/35 hover:bg-background/90 inline-flex size-8 cursor-pointer items-center justify-center rounded-md border border-transparent bg-transparent transition-colors"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </article>
     )
   }
 
-  return <article className={sharedClassName}>{content}</article>
+  return (
+    <article className={cn("relative", className)}>
+      {onEdit || onDelete ? (
+        <div className="absolute right-2 top-2 z-30 flex items-center gap-1">
+          {onEdit ? (
+            <button
+              type="button"
+              onClick={() => onEdit(product)}
+              aria-label={`Editar produto ${product.name}`}
+              className="text-muted-foreground hover:text-foreground hover:border-primary/35 hover:bg-background/90 inline-flex size-8 cursor-pointer items-center justify-center rounded-md border border-transparent bg-transparent transition-colors"
+            >
+              <Pencil className="size-4" />
+            </button>
+          ) : null}
+          {onDelete ? (
+            <button
+              type="button"
+              onClick={() => onDelete(product)}
+              aria-label={`Excluir produto ${product.name}`}
+              className="text-muted-foreground hover:text-destructive hover:border-destructive/35 hover:bg-background/90 inline-flex size-8 cursor-pointer items-center justify-center rounded-md border border-transparent bg-transparent transition-colors"
+            >
+              <Trash2 className="size-4" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <div className={sharedClassName}>{content}</div>
+    </article>
+  )
 }
