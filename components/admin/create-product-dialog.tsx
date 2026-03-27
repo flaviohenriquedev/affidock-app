@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label"
 import { PRODUCT_CARD_IMAGE_ASPECT } from "@/components/admin/image-url-or-upload-field"
 import { ImageCropUploadDialog } from "@/components/admin/image-crop-upload-dialog"
 import { ImageSourcePickerDialog } from "@/components/admin/image-source-picker-dialog"
+import { RemoveImageButton } from "@/components/admin/remove-image-button"
 import { httpRequest } from "@/lib/api/http-client"
 import { showApiToast } from "@/lib/api/toast-api-error"
 import { toast } from "@/hooks/use-toast"
@@ -55,7 +56,7 @@ export type CreateProductPayload = {
   name: string
   accentHex: string
   affiliateUrl: string
-  imageUrl: string
+  imageUrl: string | null
   producerName: string
   originalPriceCents: number | null
   salePriceCents: number
@@ -149,15 +150,13 @@ export function CreateProductDialog({
       return
     }
     const trimmedImageUrl = imageUrl.trim()
-    if (!trimmedImageUrl) {
-      setError("Informe a URL da imagem do produto.")
-      return
-    }
-    try {
-      new URL(trimmedImageUrl)
-    } catch {
-      setError("Informe uma URL de imagem valida (ex.: https://site.com/imagem.jpg).")
-      return
+    if (trimmedImageUrl) {
+      try {
+        new URL(trimmedImageUrl)
+      } catch {
+        setError("Informe uma URL de imagem valida (ex.: https://site.com/imagem.jpg).")
+        return
+      }
     }
     const trimmedProducerName = producerName.trim()
     if (!trimmedProducerName) {
@@ -179,7 +178,7 @@ export function CreateProductDialog({
       name: trimmedName,
       accentHex,
       affiliateUrl: trimmedUrl,
-      imageUrl: trimmedImageUrl,
+      imageUrl: trimmedImageUrl || null,
       producerName: trimmedProducerName,
       originalPriceCents: originalPriceCents && originalPriceCents > 0 ? originalPriceCents : null,
       salePriceCents,
@@ -291,15 +290,24 @@ export function CreateProductDialog({
                     className="border border-border/45 bg-background/95 text-foreground font-normal shadow-sm placeholder:font-normal placeholder:text-muted-foreground/55 focus-visible:border-border/55 focus-visible:shadow-none focus-visible:ring-1 focus-visible:ring-ring/25 focus-visible:ring-offset-0 sm:text-base md:text-lg"
                   />
                 </div>
-                <button
-                  type="button"
-                  className="bg-background/90 absolute right-3 top-3 z-[2] inline-flex size-9 items-center justify-center rounded-full border border-border/70 shadow-sm backdrop-blur-sm transition hover:bg-background"
-                  onClick={() => setSourcePickerOpen(true)}
-                  title="Alterar imagem do produto"
-                  aria-label="Alterar imagem do produto"
-                >
-                  <Camera className="size-4" />
-                </button>
+                <div className="absolute right-3 top-3 z-[2] flex flex-col gap-2">
+                  <button
+                    type="button"
+                    className="bg-background/90 inline-flex size-9 items-center justify-center rounded-full border border-border/70 shadow-sm backdrop-blur-sm transition hover:bg-background"
+                    onClick={() => setSourcePickerOpen(true)}
+                    title="Alterar imagem do produto"
+                    aria-label="Alterar imagem do produto"
+                  >
+                    <Camera className="size-4" />
+                  </button>
+                  {imagePreview ? (
+                    <RemoveImageButton
+                      variant="toolbar"
+                      title="Remover imagem do produto"
+                      onRemove={() => setImageUrl("")}
+                    />
+                  ) : null}
+                </div>
               </div>
             </section>
 

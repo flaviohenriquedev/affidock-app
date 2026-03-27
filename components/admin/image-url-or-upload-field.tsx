@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ImageCropUploadDialog } from "@/components/admin/image-crop-upload-dialog"
+import { RemoveImageButton } from "@/components/admin/remove-image-button"
 
 /** Mesma proporcao do card na lista de produtos (`compact`): `aspect-[4/3]`. */
 export const PRODUCT_CARD_IMAGE_ASPECT = 4 / 3
@@ -25,6 +26,8 @@ type ImageUrlOrUploadFieldProps = {
   cropAspect: number
   cropTitle: string
   cropDescription: string
+  /** Exibe acao de limpar URL / preview (padrao: true quando ha valor). */
+  allowRemove?: boolean
 }
 
 export function ImageUrlOrUploadField({
@@ -38,6 +41,7 @@ export function ImageUrlOrUploadField({
   cropAspect,
   cropTitle,
   cropDescription,
+  allowRemove = true,
 }: ImageUrlOrUploadFieldProps) {
   const inputRef = React.useRef<HTMLInputElement>(null)
   const [cropOpen, setCropOpen] = React.useState(false)
@@ -98,6 +102,14 @@ export function ImageUrlOrUploadField({
           <ImageUp className="size-4" />
           <span className="hidden sm:inline">Enviar</span>
         </Button>
+        {allowRemove && value.trim() ? (
+          <RemoveImageButton
+            variant="field"
+            showLabel
+            disabled={disabled}
+            onRemove={() => onChange("")}
+          />
+        ) : null}
       </div>
       {value ? (
         <div className="border-border/70 bg-muted/30 flex max-h-36 max-w-[13rem] items-center justify-center overflow-hidden rounded-lg border sm:max-h-40 sm:max-w-[15rem]">

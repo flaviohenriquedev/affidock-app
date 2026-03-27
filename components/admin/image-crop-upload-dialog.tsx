@@ -16,6 +16,10 @@ import { getCroppedImageBlob } from "@/lib/image-crop"
 import { uploadPublicImageBlob } from "@/lib/api/upload-public-image"
 import { showApiToast } from "@/lib/api/toast-api-error"
 
+/**
+ * Apenas recorte + upload de um arquivo novo.
+ * Remocao da URL salva: `RemoveImageButton`, `ImageUrlOrUploadField` ou botoes do hero (grupo/produto).
+ */
 type ImageCropUploadDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void

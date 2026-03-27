@@ -78,6 +78,7 @@ export default function ProfilePage() {
   const [zoom, setZoom] = React.useState(1)
   const [croppedAreaPixels, setCroppedAreaPixels] = React.useState<Area | null>(null)
   const [uploadingAvatar, setUploadingAvatar] = React.useState(false)
+  const [removingAvatar, setRemovingAvatar] = React.useState(false)
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
 
   React.useEffect(() => {
@@ -179,6 +180,27 @@ export default function ProfilePage() {
     reader.readAsDataURL(file)
   }
 
+  async function handleRemoveAvatar() {
+    if (!session?.backendAccessToken || !profile?.avatarUrl) return
+    setRemovingAvatar(true)
+    try {
+      const response = await httpRequest<UserProfileResponse>("/api/v1/users/me/avatar", {
+        method: "DELETE",
+        token: session.backendAccessToken,
+      })
+      setProfile({
+        ...response,
+        avatarUrl: resolveApiUrl(response.avatarUrl),
+      })
+      await update({ image: null })
+      toast.success("Avatar removido.")
+    } catch (error) {
+      showApiToast(error)
+    } finally {
+      setRemovingAvatar(false)
+    }
+  }
+
   async function handleUploadCroppedAvatar() {
     if (!imageSource || !croppedAreaPixels || !session?.backendAccessToken) return
     setUploadingAvatar(true)
@@ -225,34 +247,54 @@ export default function ProfilePage() {
 
       <section className="border-border/70 bg-card rounded-xl border p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-4">
-          <div className="relative">
-            {profile?.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={profile.avatarUrl}
-                alt="Avatar do usuario"
-                className="size-20 rounded-full object-cover ring-2 ring-border/70"
+          <div className="flex flex-col items-center gap-2 sm:items-start">
+            <div className="relative shrink-0">
+              {profile?.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={profile.avatarUrl}
+                  alt="Avatar do usuario"
+                  className="size-20 rounded-full object-cover ring-2 ring-border/70"
+                />
+              ) : (
+                <div className="bg-muted text-muted-foreground grid size-20 place-items-center rounded-full text-xl font-semibold ring-2 ring-border/70">
+                  {(profile?.name || "U").slice(0, 1).toUpperCase()}
+                </div>
+              )}
+              <button
+                type="button"
+                className="bg-background absolute -bottom-1 -right-1 inline-flex size-8 items-center justify-center rounded-full border border-border/70 shadow-sm transition hover:bg-muted"
+                onClick={() => fileInputRef.current?.click()}
+                title="Alterar avatar"
+                disabled={uploadingAvatar || removingAvatar}
+              >
+                <Camera className="size-4" />
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleSelectAvatar}
               />
-            ) : (
-              <div className="bg-muted text-muted-foreground grid size-20 place-items-center rounded-full text-xl font-semibold ring-2 ring-border/70">
-                {(profile?.name || "U").slice(0, 1).toUpperCase()}
-              </div>
-            )}
-            <button
-              type="button"
-              className="bg-background absolute -bottom-1 -right-1 inline-flex size-8 items-center justify-center rounded-full border border-border/70 shadow-sm transition hover:bg-muted"
-              onClick={() => fileInputRef.current?.click()}
-              title="Alterar avatar"
-            >
-              <Camera className="size-4" />
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleSelectAvatar}
-            />
+            </div>
+            {profile?.avatarUrl ? (
+              <button
+                type="button"
+                className="text-destructive/90 hover:text-destructive max-w-[12rem] text-center text-xs font-medium underline underline-offset-4 transition disabled:pointer-events-none disabled:opacity-50 sm:max-w-none sm:text-left"
+                onClick={handleRemoveAvatar}
+                disabled={uploadingAvatar || removingAvatar}
+              >
+                {removingAvatar ? (
+                  <span className="inline-flex items-center justify-center gap-1.5 sm:justify-start">
+                    <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
+                    Removendo...
+                  </span>
+                ) : (
+                  "Remover foto de perfil"
+                )}
+              </button>
+            ) : null}
           </div>
           <div className="min-w-0">
             <p className="truncate text-xs font-medium md:text-[13px]">{profile?.name}</p>

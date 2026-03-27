@@ -6,7 +6,7 @@ export interface ProductRequest {
   name: string
   accentHex: string
   affiliateUrl: string
-  imageUrl: string
+  imageUrl?: string | null
   producerName: string
   originalPriceCents?: number | null
   salePriceCents: number

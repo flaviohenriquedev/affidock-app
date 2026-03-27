@@ -17,6 +17,7 @@ import { Field } from "@/components/ui/field"
 import { GROUP_CARD_IMAGE_ASPECT } from "@/components/admin/image-url-or-upload-field"
 import { ImageCropUploadDialog } from "@/components/admin/image-crop-upload-dialog"
 import { ImageSourcePickerDialog } from "@/components/admin/image-source-picker-dialog"
+import { RemoveImageButton } from "@/components/admin/remove-image-button"
 import { resolveApiUrl } from "@/lib/api/resolve-api-url"
 
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/
@@ -152,15 +153,24 @@ export function CreateGroupDialog({
                     className="border border-border/45 bg-background/95 text-foreground font-normal shadow-sm placeholder:font-normal placeholder:text-muted-foreground/55 focus-visible:border-border/55 focus-visible:shadow-none focus-visible:ring-1 focus-visible:ring-ring/25 focus-visible:ring-offset-0 sm:text-base md:text-lg"
                   />
                 </div>
-                <button
-                  type="button"
-                  className="bg-background/90 absolute right-3 top-3 z-[2] inline-flex size-9 items-center justify-center rounded-full border border-border/70 shadow-sm backdrop-blur-sm transition hover:bg-background"
-                  onClick={() => setSourcePickerOpen(true)}
-                  title="Alterar imagem de capa"
-                  aria-label="Alterar imagem de capa"
-                >
-                  <Camera className="size-4" />
-                </button>
+                <div className="absolute right-3 top-3 z-[2] flex flex-col gap-2">
+                  <button
+                    type="button"
+                    className="bg-background/90 inline-flex size-9 items-center justify-center rounded-full border border-border/70 shadow-sm backdrop-blur-sm transition hover:bg-background"
+                    onClick={() => setSourcePickerOpen(true)}
+                    title="Alterar imagem de capa"
+                    aria-label="Alterar imagem de capa"
+                  >
+                    <Camera className="size-4" />
+                  </button>
+                  {coverPreview ? (
+                    <RemoveImageButton
+                      variant="toolbar"
+                      title="Remover imagem de capa"
+                      onRemove={() => setCoverImageUrl("")}
+                    />
+                  ) : null}
+                </div>
               </div>
             </section>
 
