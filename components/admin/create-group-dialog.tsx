@@ -12,41 +12,49 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import type { StoreCardData } from "@/lib/admin/mock-data"
+import type { GroupCardData } from "@/lib/admin/mock-data"
 
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/
 const SLUG_RE = /^[a-z0-9-]+$/
 
-export type CreateStorePayload = Pick<StoreCardData, "name" | "brandHex" | "iconSlug">
+export type CreateGroupPayload = Pick<GroupCardData, "name" | "brandHex" | "iconSlug">
 
-type CreateStoreDialogProps = {
+type CreateGroupDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onCreate: (store: CreateStorePayload) => void
+  onCreate: (group: CreateGroupPayload) => void
+  initialGroup?: CreateGroupPayload | null
+  title?: string
+  submitLabel?: string
 }
 
-export function CreateStoreDialog({ open, onOpenChange, onCreate }: CreateStoreDialogProps) {
+export function CreateGroupDialog({
+  open,
+  onOpenChange,
+  onCreate,
+  initialGroup,
+  title = "Novo grupo",
+  submitLabel = "Criar grupo",
+}: CreateGroupDialogProps) {
   const [name, setName] = React.useState("")
   const [brandHex, setBrandHex] = React.useState("#605dff")
   const [iconSlug, setIconSlug] = React.useState("")
   const [error, setError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
-    if (!open) {
-      return
-    }
-    setName("")
-    setBrandHex("#605dff")
-    setIconSlug("")
+    if (!open) return
+    setName(initialGroup?.name ?? "")
+    setBrandHex(initialGroup?.brandHex ?? "#605dff")
+    setIconSlug(initialGroup?.iconSlug ?? "")
     setError(null)
-  }, [open])
+  }, [open, initialGroup])
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const trimmedName = name.trim()
     const trimmedSlug = iconSlug.trim().toLowerCase()
     if (!trimmedName) {
-      setError("Informe o nome da loja.")
+      setError("Informe o nome do grupo.")
       return
     }
     if (!HEX_RE.test(brandHex)) {
@@ -62,21 +70,17 @@ export function CreateStoreDialog({ open, onOpenChange, onCreate }: CreateStoreD
       return
     }
     setError(null)
-    onCreate({
-      name: trimmedName,
-      brandHex,
-      iconSlug: trimmedSlug,
-    })
+    onCreate({ name: trimmedName, brandHex, iconSlug: trimmedSlug })
     onOpenChange(false)
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" aria-describedby="create-store-desc">
+      <DialogContent className="sm:max-w-md" aria-describedby="create-group-desc">
         <DialogHeader>
-          <DialogTitle>Nova loja</DialogTitle>
-          <DialogDescription id="create-store-desc">
-            Preencha os dados da loja. O slug do icone corresponde ao nome no{" "}
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription id="create-group-desc">
+            Preencha os dados do grupo. O slug do icone corresponde ao nome no{" "}
             <a
               href="https://simpleicons.org"
               target="_blank"
@@ -90,21 +94,21 @@ export function CreateStoreDialog({ open, onOpenChange, onCreate }: CreateStoreD
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4">
           <div className="grid gap-2">
-            <Label htmlFor="store-name">Nome da loja</Label>
+            <Label htmlFor="group-name">Nome do grupo</Label>
             <Input
-              id="store-name"
+              id="group-name"
               name="name"
               autoComplete="organization"
-              placeholder="Ex.: Minha loja parceira"
+              placeholder="Ex.: Grupo Marketplace Brasil"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="store-brand">Cor da marca</Label>
+            <Label htmlFor="group-brand">Cor da marca</Label>
             <div className="flex gap-2">
               <input
-                id="store-brand-color"
+                id="group-brand-color"
                 type="color"
                 aria-label="Seletor de cor da marca"
                 className="border-input size-11 shrink-0 cursor-pointer rounded-lg border bg-transparent p-0.5"
@@ -112,7 +116,7 @@ export function CreateStoreDialog({ open, onOpenChange, onCreate }: CreateStoreD
                 onChange={(e) => setBrandHex(e.target.value)}
               />
               <Input
-                id="store-brand"
+                id="group-brand"
                 name="brandHex"
                 placeholder="#605dff"
                 autoCapitalize="none"
@@ -125,9 +129,9 @@ export function CreateStoreDialog({ open, onOpenChange, onCreate }: CreateStoreD
             </div>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="store-icon-slug">Slug do icone (Simple Icons)</Label>
+            <Label htmlFor="group-icon-slug">Slug do icone (Simple Icons)</Label>
             <Input
-              id="store-icon-slug"
+              id="group-icon-slug"
               name="iconSlug"
               placeholder="ex.: shopee, mercadolibre"
               autoCapitalize="none"
@@ -147,10 +151,11 @@ export function CreateStoreDialog({ open, onOpenChange, onCreate }: CreateStoreD
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancelar
             </Button>
-            <Button type="submit">Criar loja</Button>
+            <Button type="submit">{submitLabel}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
   )
 }
+

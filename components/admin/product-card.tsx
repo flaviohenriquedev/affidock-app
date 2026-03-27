@@ -9,35 +9,43 @@ type ProductCardProps = {
   product: ProductCardData
   href?: string
   className?: string
+  compact?: boolean
 }
 
-export function ProductCard({ product, href, className }: ProductCardProps) {
+export function ProductCard({ product, href, className, compact = false }: ProductCardProps) {
   const content = (
     <>
       <figure
-        className="relative flex aspect-[5/3] items-center justify-center px-4 py-5 sm:px-5 sm:py-6"
+        className={cn(
+          "relative flex items-center justify-center",
+          compact ? "aspect-[4/3] px-2 py-2.5 sm:px-2.5 sm:py-3" : "aspect-[5/3] px-4 py-5 sm:px-5 sm:py-6"
+        )}
         style={{
           background: `linear-gradient(145deg, ${product.accentHex}35 0%, transparent 60%)`,
         }}
       >
         <div
-          className="grid size-12 place-items-center rounded-lg border border-white/10 bg-background/60 backdrop-blur-sm sm:size-14"
+          className={cn(
+            "grid place-items-center rounded-lg border border-white/10 bg-background/60 backdrop-blur-sm",
+            compact ? "size-10 sm:size-11" : "size-12 sm:size-14"
+          )}
           style={{ color: product.accentHex }}
         >
-          <Package className="size-6 sm:size-7" strokeWidth={1.5} />
+          <Package className={cn(compact ? "size-5 sm:size-6" : "size-6 sm:size-7")} strokeWidth={1.5} />
         </div>
       </figure>
 
-      <div className="card-body flex flex-1 flex-col gap-1.5 p-3 pt-2">
-        <h3 className="text-sm font-semibold leading-tight tracking-tight sm:text-[0.9375rem]">{product.name}</h3>
-        <p className="text-muted-foreground text-xs leading-relaxed sm:text-sm">
-          {product.productCount} unidade{product.productCount === 1 ? "" : "s"}
-        </p>
-        <div className="card-actions mt-auto flex justify-end pt-1.5">
-          <span className="bg-secondary text-secondary-foreground inline-flex h-9 min-h-9 items-center rounded-md px-3 text-xs">
-            Ver produto
-          </span>
-        </div>
+      <div className={cn("card-body flex flex-1 flex-col", compact ? "gap-1 p-2 pt-1.5" : "gap-1.5 p-3 pt-2")}>
+        <h3 className={cn("font-semibold leading-tight tracking-tight", compact ? "text-xs sm:text-sm" : "text-sm sm:text-[0.9375rem]")}>
+          {product.name}
+        </h3>
+        {!compact ? (
+          <div className="card-actions mt-auto flex justify-end pt-1.5">
+            <span className="bg-secondary text-secondary-foreground inline-flex h-9 min-h-9 items-center rounded-md px-3 text-xs">
+              Ver produto
+            </span>
+          </div>
+        ) : null}
       </div>
     </>
   )

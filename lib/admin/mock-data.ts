@@ -1,4 +1,4 @@
-export type StoreCardData = {
+export type GroupCardData = {
   id: number
   name: string
   productCount: number
@@ -8,12 +8,13 @@ export type StoreCardData = {
 
 export type ProductCardData = {
   id: number
+  groupId: number
   name: string
   productCount: number
   accentHex: string
 }
 
-export const initialStores: StoreCardData[] = [
+export const initialGroups: GroupCardData[] = [
   { id: 1, name: "Shopee", productCount: 124, brandHex: "#EE4D2D", iconSlug: "shopee" },
   { id: 2, name: "Mercado Livre", productCount: 92, brandHex: "#FFE600", iconSlug: "mercadolibre" },
   { id: 3, name: "Hotmart", productCount: 56, brandHex: "#F04E23", iconSlug: "hotmart" },
@@ -27,13 +28,18 @@ export const initialStores: StoreCardData[] = [
 ]
 
 export const initialProducts: ProductCardData[] = [
-  { id: 11, name: "Kit Afiliado Pro", productCount: 18, accentHex: "#EE4D2D" },
-  { id: 12, name: "Curso Vendas 2026", productCount: 42, accentHex: "#F04E23" },
-  { id: 13, name: "Mentoria Ads", productCount: 8, accentHex: "#0F9DEF" },
-  { id: 14, name: "Pack Landing Pages", productCount: 27, accentHex: "#7D4AEA" },
-  { id: 15, name: "Automacao WhatsApp", productCount: 13, accentHex: "#22C55E" },
+  { id: 11, groupId: 1, name: "Kit Afiliado Pro", productCount: 18, accentHex: "#EE4D2D" },
+  { id: 12, groupId: 1, name: "Mini Curso Shopee Ads", productCount: 42, accentHex: "#F04E23" },
+  { id: 13, groupId: 1, name: "Pack Criativos Shopee", productCount: 8, accentHex: "#0F9DEF" },
+  { id: 14, groupId: 1, name: "Checklist Oferta Campea", productCount: 27, accentHex: "#7D4AEA" },
+  { id: 15, groupId: 1, name: "Template Copy Conversao", productCount: 13, accentHex: "#22C55E" },
+  { id: 16, groupId: 1, name: "Guia Frete e Cupom", productCount: 31, accentHex: "#EE4D2D" },
+  { id: 17, groupId: 1, name: "Acelerador de Reels", productCount: 16, accentHex: "#FF7A59" },
+  { id: 18, groupId: 1, name: "Planilha Margem Shopee", productCount: 24, accentHex: "#F97316" },
+  { id: 19, groupId: 1, name: "Pacote Thumbnail Mobile", productCount: 11, accentHex: "#FB7185" },
+  { id: 20, groupId: 1, name: "Kit Scripts Atendimento", productCount: 29, accentHex: "#14B8A6" },
 ]
 
-export function nextEntityId(stores: StoreCardData[], products: ProductCardData[]) {
-  return Math.max(0, ...stores.map((store) => store.id), ...products.map((product) => product.id)) + 1
+export function nextEntityId(groups: GroupCardData[], products: ProductCardData[]) {
+  return Math.max(0, ...groups.map((group) => group.id), ...products.map((product) => product.id)) + 1
 }

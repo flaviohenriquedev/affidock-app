@@ -68,7 +68,7 @@ function KpiCard({
 }
 
 export function DashboardOverview({ data }: DashboardOverviewProps) {
-  const topStores = [...data.storeSeries].sort((a, b) => b.profit - a.profit).slice(0, 6)
+  const topGroups = [...data.groupSeries].sort((a, b) => b.profit - a.profit).slice(0, 6)
   const topProducts = [...data.productSeries].sort((a, b) => b.profit - a.profit).slice(0, 5)
 
   return (
@@ -76,7 +76,7 @@ export function DashboardOverview({ data }: DashboardOverviewProps) {
       <header className="space-y-1">
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Dashboard</h1>
         <p className="text-muted-foreground text-sm">
-          Visao consolidada de performance de afiliacao por loja, produto e canal.
+          Visao consolidada de performance de afiliacao por grupo, produto e canal.
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <span className="bg-primary/10 text-primary inline-flex rounded-md px-2 py-1 text-xs font-medium">
@@ -182,18 +182,18 @@ export function DashboardOverview({ data }: DashboardOverviewProps) {
         <article className="bg-card rounded-lg border p-4">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <h2 className="text-base font-semibold">Top lojas por lucro</h2>
-              <p className="text-muted-foreground text-sm">Comparativo das lojas com maior retorno.</p>
+              <h2 className="text-base font-semibold">Top grupos por lucro</h2>
+              <p className="text-muted-foreground text-sm">Comparativo dos grupos com maior retorno.</p>
             </div>
-            <Link href="/admin/stores" className="text-primary text-sm hover:underline">
-              Ver lojas
+            <Link href="/admin/affiliate-links" className="text-primary text-sm hover:underline">
+              Ver grupos
             </Link>
           </div>
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={topStores} margin={{ left: 2, right: 2 }}>
+              <BarChart data={topGroups} margin={{ left: 2, right: 2 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(127,127,127,0.2)" />
-                <XAxis dataKey="storeName" stroke="currentColor" className="text-muted-foreground text-xs" />
+                <XAxis dataKey="groupName" stroke="currentColor" className="text-muted-foreground text-xs" />
                 <YAxis stroke="currentColor" className="text-muted-foreground text-xs" />
                 <Tooltip formatter={(value) => formatCurrency(Number(value ?? 0))} />
                 <Bar dataKey="profit" name="Lucro" fill="#605dff" radius={[6, 6, 0, 0]} />
@@ -208,8 +208,8 @@ export function DashboardOverview({ data }: DashboardOverviewProps) {
               <h2 className="text-base font-semibold">Produtos mais rentaveis</h2>
               <p className="text-muted-foreground text-sm">Prontos para escala de investimento.</p>
             </div>
-            <Link href="/admin/products" className="text-primary text-sm hover:underline">
-              Ver produtos
+            <Link href="/admin/affiliate-links" className="text-primary text-sm hover:underline">
+              Ver grupos
             </Link>
           </div>
 
@@ -237,7 +237,7 @@ export function DashboardOverview({ data }: DashboardOverviewProps) {
       <section className="bg-card rounded-lg border p-4">
         <h2 className="text-base font-semibold">Pronto para dados reais</h2>
         <p className="text-muted-foreground mt-1 text-sm">
-          O modelo ja suporta ingestao por loja, produto e canal, com foco em cliques, investimento,
+          O modelo ja suporta ingestao por grupo, produto e canal, com foco em cliques, investimento,
           receita, lucro e ROI por periodo.
         </p>
       </section>

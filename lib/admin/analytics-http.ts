@@ -19,7 +19,7 @@ function normalizeData(
   }
 
   const typed = payload as Partial<AffiliateDashboardData>
-  if (!typed.kpis || !typed.funnelSeries || !typed.storeSeries || !typed.productSeries || !typed.channelMix) {
+  if (!typed.kpis || !typed.funnelSeries || !typed.groupSeries || !typed.productSeries || !typed.channelMix) {
     return getMockAffiliateDashboardData(source, [
       fallbackNote,
       "Payload incompleto retornado pela API. Aplicado fallback para mock.",

@@ -1,4 +1,4 @@
-import { initialProducts, initialStores } from "@/lib/admin/mock-data"
+import { initialGroups, initialProducts } from "@/lib/admin/mock-data"
 
 export type AffiliateDataSource = "mock" | "googleAds" | "affiliateApi"
 
@@ -11,9 +11,9 @@ export type CampaignFunnelPoint = {
   revenue: number
 }
 
-export type StorePerformancePoint = {
-  storeId: number
-  storeName: string
+export type GroupPerformancePoint = {
+  groupId: number
+  groupName: string
   clicks: number
   spend: number
   revenue: number
@@ -50,7 +50,7 @@ export type AffiliateDashboardData = {
   notes: string[]
   kpis: DashboardKpis
   funnelSeries: CampaignFunnelPoint[]
-  storeSeries: StorePerformancePoint[]
+  groupSeries: GroupPerformancePoint[]
   productSeries: ProductPerformancePoint[]
   channelMix: ChannelMixPoint[]
 }
@@ -74,16 +74,16 @@ export function getMockAffiliateDashboardData(
     { label: "Sem 8", clicks: 19540, leads: 1688, sales: 259, spend: 5710, revenue: 17420 },
   ]
 
-  const storeSeries = initialStores.map((store, index) => {
-    const clicks = 3200 + index * 610 + (store.productCount % 7) * 170
+  const groupSeries = initialGroups.map((group, index) => {
+    const clicks = 3200 + index * 610 + (group.productCount % 7) * 170
     const spend = toCurrency(clicks * (0.27 + (index % 3) * 0.03))
     const revenue = toCurrency(clicks * (0.92 + (index % 4) * 0.08))
     const profit = toCurrency(revenue - spend)
     const roiPct = toCurrency((profit / Math.max(spend, 1)) * 100)
 
     return {
-      storeId: store.id,
-      storeName: store.name,
+      groupId: group.id,
+      groupName: group.name,
       clicks,
       spend,
       revenue,
@@ -139,7 +139,7 @@ export function getMockAffiliateDashboardData(
       avgConversionRatePct,
     },
     funnelSeries,
-    storeSeries,
+    groupSeries,
     productSeries,
     channelMix,
   }

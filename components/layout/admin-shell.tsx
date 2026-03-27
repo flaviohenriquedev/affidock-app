@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation"
 import * as React from "react"
 import { signOut } from "next-auth/react"
 import { useTheme } from "next-themes"
-import { Box, Check, ChevronLeft, ChevronRight, LayoutGrid, Menu, Moon, Monitor, Store, Sun, X } from "lucide-react"
+import { Check, ChevronLeft, ChevronRight, LayoutGrid, Link2, Menu, Moon, Monitor, Sun, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
@@ -20,8 +20,7 @@ type AdminShellProps = {
 
 const navItems = [
   { icon: LayoutGrid, label: "Dashboard", href: "/admin/dashboard" },
-  { icon: Store, label: "Lojas", href: "/admin/stores" },
-  { icon: Box, label: "Produtos", href: "/admin/products" },
+  { icon: Link2, label: "Links Afiliados", href: "/admin/affiliate-links" },
 ]
 
 export function AdminShell({ children, user }: AdminShellProps) {

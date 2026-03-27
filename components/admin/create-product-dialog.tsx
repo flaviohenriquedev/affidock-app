@@ -16,7 +16,7 @@ import type { ProductCardData } from "@/lib/admin/mock-data"
 
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/
 
-export type CreateProductPayload = Pick<ProductCardData, "name" | "productCount" | "accentHex">
+export type CreateProductPayload = Pick<ProductCardData, "name" | "accentHex">
 
 type CreateProductDialogProps = {
   open: boolean
@@ -26,7 +26,6 @@ type CreateProductDialogProps = {
 
 export function CreateProductDialog({ open, onOpenChange, onCreate }: CreateProductDialogProps) {
   const [name, setName] = React.useState("")
-  const [productCount, setProductCount] = React.useState("0")
   const [accentHex, setAccentHex] = React.useState("#605dff")
   const [error, setError] = React.useState<string | null>(null)
 
@@ -35,7 +34,6 @@ export function CreateProductDialog({ open, onOpenChange, onCreate }: CreateProd
       return
     }
     setName("")
-    setProductCount("0")
     setAccentHex("#605dff")
     setError(null)
   }, [open])
@@ -43,13 +41,8 @@ export function CreateProductDialog({ open, onOpenChange, onCreate }: CreateProd
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const trimmedName = name.trim()
-    const count = Number.parseInt(productCount, 10)
     if (!trimmedName) {
       setError("Informe o nome do produto.")
-      return
-    }
-    if (!Number.isFinite(count) || count < 0) {
-      setError("Informe uma quantidade valida (0 ou maior).")
       return
     }
     if (!HEX_RE.test(accentHex)) {
@@ -59,7 +52,6 @@ export function CreateProductDialog({ open, onOpenChange, onCreate }: CreateProd
     setError(null)
     onCreate({
       name: trimmedName,
-      productCount: count,
       accentHex,
     })
     onOpenChange(false)
@@ -71,7 +63,7 @@ export function CreateProductDialog({ open, onOpenChange, onCreate }: CreateProd
         <DialogHeader>
           <DialogTitle>Novo produto</DialogTitle>
           <DialogDescription id="create-product-desc">
-            Cadastre um produto para acompanhar unidades e identidade visual no painel.
+            Cadastre um produto para organizar sua estrutura de links afiliados.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4">
@@ -84,19 +76,6 @@ export function CreateProductDialog({ open, onOpenChange, onCreate }: CreateProd
               placeholder="Ex.: Kit Afiliado Pro"
               value={name}
               onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="product-units">Unidades</Label>
-            <Input
-              id="product-units"
-              name="productCount"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              step={1}
-              value={productCount}
-              onChange={(e) => setProductCount(e.target.value)}
             />
           </div>
           <div className="grid gap-2">
