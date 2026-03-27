@@ -62,7 +62,7 @@ export function StoreCard({ store, href, className }: StoreCardProps) {
   )
 
   const sharedClassName = cn(
-    "bg-card group flex touch-manipulation flex-col overflow-hidden rounded-lg border border-border/80 shadow-sm transition-[border-color,box-shadow] duration-200 active:opacity-95",
+    "bg-card group flex cursor-pointer touch-manipulation flex-col overflow-hidden rounded-lg border border-border/80 shadow-sm transition-[border-color,box-shadow] duration-200 active:opacity-95",
     "hover:shadow-md hover:border-[color:var(--store-brand)]",
     href && "focus-visible:ring-ring cursor-pointer focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
     className

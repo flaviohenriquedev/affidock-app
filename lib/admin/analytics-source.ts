@@ -3,6 +3,7 @@ import {
   type AffiliateDashboardData,
   type AffiliateDataSource,
 } from "@/lib/admin/affiliate-analytics"
+import { fetchAffiliateNetworkDashboardData, fetchGoogleAdsDashboardData } from "@/lib/admin/analytics-http"
 
 export type AnalyticsSourceAdapter = {
   kind: AffiliateDataSource
@@ -22,20 +23,14 @@ const mockAdapter: AnalyticsSourceAdapter = {
 const googleAdsAdapter: AnalyticsSourceAdapter = {
   kind: "googleAds",
   async getDashboardData() {
-    return getMockAffiliateDashboardData("googleAds", [
-      "Stub Google Ads ativo: implementacao real pendente de OAuth e consulta GAQL.",
-      "Métricas esperadas: custo, cliques, impressoes, CTR, CPC, conversoes e valor de conversao.",
-    ])
+    return fetchGoogleAdsDashboardData()
   },
 }
 
 const affiliateApiAdapter: AnalyticsSourceAdapter = {
   kind: "affiliateApi",
   async getDashboardData() {
-    return getMockAffiliateDashboardData("affiliateApi", [
-      "Stub Affiliate API ativo: implementacao real pendente de credenciais por loja/plataforma.",
-      "Métricas esperadas: cliques por link, pedidos, comissao, status da venda e estornos.",
-    ])
+    return fetchAffiliateNetworkDashboardData()
   },
 }
 
