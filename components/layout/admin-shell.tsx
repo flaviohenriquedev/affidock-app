@@ -4,7 +4,8 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import * as React from "react"
 import { signOut } from "next-auth/react"
-import { Box, ChevronLeft, ChevronRight, LayoutGrid, Menu, Store, X } from "lucide-react"
+import { useTheme } from "next-themes"
+import { Box, Check, ChevronLeft, ChevronRight, LayoutGrid, Menu, Moon, Monitor, Store, Sun, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
@@ -25,6 +26,7 @@ const navItems = [
 
 export function AdminShell({ children, user }: AdminShellProps) {
   const pathname = usePathname()
+  const { theme, resolvedTheme, setTheme } = useTheme()
   const [collapsed, setCollapsed] = React.useState(false)
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false)
   const [menuOpen, setMenuOpen] = React.useState(false)
@@ -81,7 +83,7 @@ export function AdminShell({ children, user }: AdminShellProps) {
             title={isDesktopCollapsed ? item.label : undefined}
             aria-label={isDesktopCollapsed ? item.label : undefined}
             className={cn(
-              "group flex w-full min-w-0 items-center rounded-lg px-2 text-sm transition-colors",
+              "group cursor-pointer flex w-full min-w-0 items-center rounded-lg px-2 text-sm transition-colors",
               mode === "mobile" && "min-h-11 gap-2 py-1",
               mode === "desktop" && "h-10",
               mode === "desktop" && (collapsed ? "gap-0" : "gap-2"),
@@ -119,7 +121,7 @@ export function AdminShell({ children, user }: AdminShellProps) {
   return (
     <div className="bg-background flex h-[100dvh] min-h-0 flex-col md:flex-row">
       <div className="border-border/70 bg-card flex min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] shrink-0 items-center gap-3 border-b px-3 pt-[env(safe-area-inset-top,0px)] md:hidden">
-        <Button variant="ghost" size="icon" className="size-10 shrink-0" type="button" aria-label="Abrir menu" onClick={() => setMobileNavOpen(true)}>
+        <Button variant="ghost" size="icon" className="size-10 shrink-0 cursor-pointer" type="button" aria-label="Abrir menu" onClick={() => setMobileNavOpen(true)}>
           <Menu className="size-5" />
         </Button>
         <p className="text-lg tracking-tight"><span className="font-normal">affi</span><span className="font-semibold">dock</span></p>
@@ -130,7 +132,7 @@ export function AdminShell({ children, user }: AdminShellProps) {
           <div className={cn("min-w-0 overflow-hidden transition-[opacity] duration-200 ease-out", collapsed ? "w-0 opacity-0" : "flex-1 opacity-100")}>
             <p className="text-lg tracking-tight whitespace-nowrap"><span className="font-normal">affi</span><span className="font-semibold">dock</span></p>
           </div>
-          <Button variant="ghost" size="icon" className="size-8 shrink-0" aria-expanded={!collapsed} aria-label={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"} onClick={() => setCollapsed((value) => !value)}>
+          <Button variant="ghost" size="icon" className="size-8 shrink-0 cursor-pointer" aria-expanded={!collapsed} aria-label={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"} onClick={() => setCollapsed((value) => !value)}>
             {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
           </Button>
         </div>
@@ -143,7 +145,7 @@ export function AdminShell({ children, user }: AdminShellProps) {
           <aside className="border-border/70 bg-card fixed left-0 top-0 z-50 flex h-[100dvh] max-h-[100dvh] w-[min(288px,88vw)] flex-col border-r pt-[env(safe-area-inset-top,0px)] shadow-xl md:hidden">
             <div className="flex min-h-14 shrink-0 items-center justify-between border-b border-border/70 px-3">
               <p className="text-lg tracking-tight"><span className="font-normal">affi</span><span className="font-semibold">dock</span></p>
-              <Button variant="ghost" size="icon" className="size-10" type="button" aria-label="Fechar menu" onClick={() => setMobileNavOpen(false)}><X className="size-5" /></Button>
+              <Button variant="ghost" size="icon" className="size-10 cursor-pointer" type="button" aria-label="Fechar menu" onClick={() => setMobileNavOpen(false)}><X className="size-5" /></Button>
             </div>
             <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]"><NavButtons mode="mobile" onNavigate={() => setMobileNavOpen(false)} /></nav>
           </aside>
@@ -151,31 +153,64 @@ export function AdminShell({ children, user }: AdminShellProps) {
       ) : null}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="border-border/70 relative z-20 min-h-[5rem] shrink-0 overflow-hidden border-b md:h-28 md:min-h-0">
-          <div className="auth-hero-surface absolute inset-0" aria-hidden />
-          <div className="auth-hero-grid absolute inset-0 opacity-[0.38] dark:opacity-[0.28]" aria-hidden />
-          <div className="auth-bubble absolute -left-10 top-[6%] size-44 rounded-full bg-secondary/18 blur-3xl" aria-hidden />
-          <div className="auth-bubble auth-bubble-delayed absolute top-[42%] right-[6%] size-56 rounded-full bg-primary/14 blur-3xl" aria-hidden />
-          <div className="auth-bubble absolute bottom-[12%] left-[22%] size-36 rounded-full bg-primary-foreground/12 blur-3xl" aria-hidden />
-          <div className="from-background/92 via-background/45 absolute inset-0 bg-gradient-to-b to-transparent dark:from-background/95 dark:via-background/55" aria-hidden />
-
-          <div className="relative z-30 flex h-full min-h-[5rem] flex-col items-end justify-end gap-2 p-3 md:min-h-0 md:flex-row md:items-end md:justify-end md:gap-3 md:p-4">
-            <div ref={menuRef} className="relative flex w-full flex-row items-end justify-end gap-3 sm:gap-4 md:w-auto">
-              <div className="max-w-[calc(100%-4rem)] min-w-0 text-right sm:max-w-[65%] md:max-w-none md:pb-1">
+        <header className="border-border/70 bg-card relative z-40 min-h-14 shrink-0 border-b md:h-16 md:min-h-0">
+          <div className="flex h-full items-center justify-end p-3 md:p-4">
+            <div ref={menuRef} className="relative flex w-full items-center justify-end gap-2 sm:gap-3 md:w-auto">
+              <div className="max-w-[calc(100%-3.5rem)] min-w-0 text-right sm:max-w-[65%] md:max-w-none">
                 <span className="text-foreground block truncate text-sm font-medium leading-tight md:text-base">{displayName}</span>
                 <span className="text-muted-foreground mt-0.5 block truncate text-xs md:text-sm">{displayEmail}</span>
               </div>
               <button type="button" onClick={() => setMenuOpen((value) => !value)} className="ring-border/60 hover:ring-primary/30 cursor-pointer shrink-0 rounded-full ring-2 transition hover:scale-[1.01]" aria-label="Abrir menu do usuario">
                 {user.image && !avatarImageFailed ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={user.image} alt="" referrerPolicy="no-referrer" className="size-12 rounded-full object-cover sm:size-14 md:size-16" onError={() => setAvatarImageFailed(true)} />
+                  <img src={user.image} alt="" referrerPolicy="no-referrer" className="size-9 rounded-full object-cover sm:size-10 md:size-11" onError={() => setAvatarImageFailed(true)} />
                 ) : (
-                  <div className="bg-muted text-muted-foreground grid size-12 place-items-center rounded-full text-base font-semibold sm:size-14 sm:text-lg md:size-16 md:text-xl">{initials}</div>
+                  <div className="bg-muted text-muted-foreground grid size-9 place-items-center rounded-full text-xs font-semibold sm:size-10 sm:text-sm md:size-11">{initials}</div>
                 )}
               </button>
               {menuOpen ? (
-                <div className="bg-popover text-popover-foreground absolute right-0 top-full z-[90] mt-2 w-[min(100%,11rem)] max-w-[11rem] rounded-xl border border-border/70 p-1 shadow-lg sm:mt-3">
-                  <button type="button" onClick={() => signOut({ callbackUrl: "/sign-in" })} className="hover:bg-muted min-h-11 w-full rounded-lg px-3 py-2.5 text-left text-sm transition sm:min-h-10 sm:py-2">Sair do sistema</button>
+                <div className="bg-popover text-popover-foreground absolute right-0 top-full z-[220] mt-2 w-[min(100%,13rem)] max-w-[13rem] rounded-xl border border-border/70 p-1.5 shadow-xl">
+                  <button
+                    type="button"
+                    onClick={() => setTheme("light")}
+                    className="hover:bg-muted cursor-pointer flex min-h-10 w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Sun className="size-4" aria-hidden />
+                      Claro
+                    </span>
+                    {resolvedTheme === "light" ? <Check className="size-4" aria-hidden /> : null}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTheme("dark")}
+                    className="hover:bg-muted cursor-pointer flex min-h-10 w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Moon className="size-4" aria-hidden />
+                      Escuro
+                    </span>
+                    {resolvedTheme === "dark" ? <Check className="size-4" aria-hidden /> : null}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTheme("system")}
+                    className="hover:bg-muted cursor-pointer flex min-h-10 w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Monitor className="size-4" aria-hidden />
+                      Sistema
+                    </span>
+                    {theme === "system" ? <Check className="size-4" aria-hidden /> : null}
+                  </button>
+                  <div className="border-border/70 my-1 border-t" />
+                  <button
+                    type="button"
+                    onClick={() => signOut({ callbackUrl: "/sign-in" })}
+                    className="hover:bg-muted cursor-pointer min-h-10 w-full rounded-lg px-3 py-2 text-left text-sm transition"
+                  >
+                    Sair do sistema
+                  </button>
                 </div>
               ) : null}
             </div>
